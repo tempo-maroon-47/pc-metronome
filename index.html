@@ -3,71 +3,86 @@
 <head>
 <meta charset="utf-8">
 <title>PC 메트로놈</title>
-<meta name="claude:search" content="PC 브라우저에서 쓰는 한국어 메트로놈. 빠르기와 박자, 박마다 강세를 정하고 키보드로 재생하며, 점점 빨라지는 연습, 곡별 설정 저장, 주간 연습 시간 기록을 쓸 수 있다. 와인색과 분홍색 바탕에 흔들리는 추 메트로놈 그림이 있다. Metronome, BPM, tap tempo, practice tool.">
+<meta name="claude:search" content="PC 브라우저에서 쓰는 한국어 메트로놈. 빠르기와 박자, 박마다 강세를 정하고 키보드로 재생하며, 점점 빨라지는 연습, 곡별 설정 저장, 주간 연습 시간 기록을 쓸 수 있다. 짙은 흑단색 바탕에 샴페인 골드 글씨, 추가 흔들리는 마호가니 메트로놈 그림이 있다. Metronome, BPM, tap tempo, practice tool.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400&family=Gowun+Batang&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffd3cb,#3a0a19);--ink:light-dark(#4a0d20,#ffe3dd);--field:light-dark(#7a1533,#5c1028);--panel:light-dark(#ffe9e4,#4c0f23);--line:light-dark(#b9707a,#a85a6c);--hot:#ff5a36;--onhot:#2b0610}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--bg:#171110;--ink:#f1e8dc;--soft:#bfb0a1;--line:#57463d;--gold:#d8b981;--deep:#0f0a09;--panel:#211917}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;overflow-x:clip}
-h1,h2,output,.num{font-family:'Do Hyeon','Malgun Gothic',sans-serif;font-weight:400;line-height:1.05;margin:0}
-h1{font-size:32px}h2{font-size:28px;margin-bottom:14px}p{margin:0}
-main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);min-height:min(100vh,820px)}
-#pic{background:var(--field);display:grid;place-items:end center;overflow:hidden;padding-top:20px}
-#pic svg{width:min(100%,460px);max-height:720px;display:block}
-#ctl{padding:clamp(20px,3vw,44px);display:grid;gap:20px;align-content:center;max-width:760px}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.6 'IBM Plex Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:'Gowun Batang','Batang',serif;font-weight:400;line-height:1.15;margin:0}
+h1{font-size:32px}h2{font-size:25px}p{margin:0}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);min-height:min(100vh,860px)}
+#pic{background:radial-gradient(ellipse 75% 60% at 45% 42%,#6b3a2c,#351a15 58%,#1c0e0c);display:grid;place-items:end center;overflow:hidden;padding-top:24px}
+#pic svg{width:min(100%,480px);max-height:760px;display:block}
+#ctl{padding:clamp(20px,3.4vw,56px);display:grid;gap:22px;align-content:center;max-width:800px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-#bpm{font-size:clamp(92px,13vw,168px);line-height:.85;font-variant-numeric:tabular-nums;min-width:1.55em}
-button,select,input:not([type=range]):not([type=checkbox]){font:inherit;color:inherit;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel);padding:6px 14px}
-button{cursor:pointer}button:hover{border-color:var(--ink)}
-:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-input[type=number]{width:88px}input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--hot);cursor:pointer}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot)}
-#play{background:var(--hot);border-color:var(--hot);color:var(--onhot);font:28px 'Do Hyeon','Malgun Gothic',sans-serif;min-height:64px;flex:1 1 200px}
-#tap{min-height:64px;flex:0 1 150px}
-label{display:grid;gap:4px;font-size:14px}label.in{display:flex;align-items:center;gap:10px;font-size:16px;min-height:44px}
-.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.fields select{width:100%}
-#beats{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:8px}
-#beats button{height:76px;padding:0;position:relative;overflow:hidden;font-size:18px}
-#beats i{position:absolute;inset:auto 0 0;background:var(--line);z-index:0}
-#beats span{position:relative;z-index:1}
-#beats .l2 i{height:100%;background:var(--ink)}#beats .l2{color:var(--bg)}#beats .l1 i{height:28%;opacity:.55}#beats .l0 i{height:0}#beats .l0{border-style:dashed}
-#beats .on i{background:var(--hot);opacity:1}#beats .on{border-color:var(--hot)}#beats .on.l2{color:var(--onhot)}
-small{font-size:14px}
-#low{background:var(--field);color:#ffe3dd;--ink:#ffe3dd;--panel:#ffffff14;--line:#d98d9b}
-#low>div{max-width:1240px;margin:auto;padding:clamp(28px,4vw,56px) max(16px,4vw);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,56px)}
-#low section{display:grid;gap:12px;align-content:start}#low h2{margin:0}
-#list{list-style:none;margin:0;padding:0;display:grid;gap:8px}#list li{display:flex;gap:8px}#list li button:first-child{flex:1;text-align:start;overflow-wrap:anywhere}
-#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;height:150px}
-#week div{display:grid;grid-template-rows:20px 1fr 22px;text-align:center;font-size:13px}#week b{align-self:end;background:#ffb7ab;border-radius:4px 4px 0 0;min-height:2px}#week div:last-child b{background:var(--hot)}
-#today{font-size:48px}
-::placeholder{color:inherit;opacity:.75}
-option{color:#2b0610;background:#fff}
-kbd{font:inherit;font-weight:600;border:1px solid var(--line);border-radius:5px;padding:0 7px}
+.tempo{gap:12px clamp(20px,3vw,44px)}
+#bpm{font:400 clamp(100px,13.5vw,184px)/.8 'Cormorant Garamond','Times New Roman',serif;font-variant-numeric:lining-nums tabular-nums;color:var(--gold);min-width:1.4em}
+#mark{font-size:30px}.tempo p+p{color:var(--soft)}
+button,select,input:not([type=range]):not([type=checkbox]){font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:3px;background:transparent;padding:6px 15px;transition:border-color .2s,color .2s}
+select{background:var(--panel)}option{background:#211917;color:#f1e8dc}
+button{cursor:pointer}button:hover{border-color:var(--gold);color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+input[type=number]{width:88px}::placeholder{color:var(--soft);opacity:1}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold)}
+input[type=range]{appearance:none;width:100%;height:44px;margin:0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,var(--gold) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-11px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff3d9,#d8b981 45%,#8d6a3a);box-shadow:0 2px 6px #0009}
+input[type=range]::-moz-range-track{height:2px;background:var(--line)}input[type=range]::-moz-range-progress{height:2px;background:var(--gold)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff3d9,#d8b981 45%,#8d6a3a)}
+#marks{gap:4px 22px}#marks button{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:6px 0;color:var(--soft)}#marks button:hover{color:var(--gold);border-color:var(--gold)}
+#play{background:linear-gradient(#ecd3a3,#c9a566);border-color:#ecd3a3;color:#1d120c;font:24px 'Gowun Batang','Batang',serif;min-height:62px;flex:1 1 200px}
+#play:hover{color:#1d120c;background:linear-gradient(#f5e0b8,#d5b274)}#tap{min-height:62px;flex:0 1 160px}
+label{display:grid;gap:5px;font-size:14px;color:var(--soft)}label select{color:var(--ink)}label.in{display:flex;align-items:center;gap:12px;font-size:16px;min-height:44px;color:var(--ink)}
+.fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.fields select{width:100%}
+#beats{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:8px;margin-bottom:8px}
+#beats button{height:72px;padding:0;position:relative;overflow:hidden;font:22px 'Cormorant Garamond','Times New Roman',serif;font-variant-numeric:lining-nums;background:var(--panel)}
+#beats i{position:absolute;inset:auto 0 0;height:0;background:var(--gold)}#beats span{position:relative}
+#beats .l2{border-color:var(--gold);color:var(--gold)}#beats .l2 i{height:9px}#beats .l1 i{height:3px;opacity:.6}#beats .l0{border-style:dashed;color:var(--soft)}
+#beats .on{background:var(--gold);border-color:var(--gold);color:#1d120c}
+small{font-size:14px;color:var(--soft)}
+#low{background:var(--deep);border-top:1px solid var(--line)}
+#low>div{max-width:1280px;margin:auto;padding:clamp(32px,4.5vw,68px) max(16px,4vw);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(32px,5vw,72px)}
+#low section{display:grid;gap:12px;align-content:start}#low h2{padding-bottom:12px;border-bottom:1px solid var(--line)}
+#list{list-style:none;margin:0;padding:0;display:grid;gap:8px}#list li{display:flex;gap:8px}#list li button:first-child{flex:1;text-align:start;overflow-wrap:anywhere}#list li button{flex:none}
+#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;height:130px}
+#week div{display:grid;grid-template-rows:20px 1fr 24px;text-align:center;font-size:13px;color:var(--soft)}#week b{align-self:end;background:#8a7354;min-height:1px}#week div:last-child b{background:var(--gold)}
+#today{font-size:40px;color:var(--gold)}
+kbd{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:0 7px}
 @media(max-width:900px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}#low>div{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:640px){main{grid-template-columns:minmax(0,1fr)}#pic svg{max-height:300px}.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){main{grid-template-columns:minmax(0,1fr)}#pic svg{max-height:320px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
 <div id="pic">
-<svg viewBox="0 0 400 600" role="img" aria-label="흔들리는 추 메트로놈">
-<defs><linearGradient id="w"><stop stop-color="#d9713f"/><stop offset="1" stop-color="#b14a2b"/></linearGradient><linearGradient id="m"><stop stop-color="#fff3df"/><stop offset="1" stop-color="#e2b98f"/></linearGradient><clipPath id="c"><path d="M148 70Q152 50 172 50H228Q248 50 252 70L340 560H60Z"/></clipPath></defs>
-<ellipse cx="205" cy="590" rx="180" ry="16" fill="#430718"/>
-<path d="M148 70Q152 50 172 50H228Q248 50 252 70L340 560H60Z" fill="url(#w)"/>
-<g clip-path="url(#c)"><path d="M228 50H400V560H318Z" fill="#8d331f"/><path d="M148 60L56 560H68L160 60Z" fill="#f2a06b"/></g>
-<path d="M170 88H230L283 440H117Z" fill="#fbe3c8"/><path d="M170 88H230L232 100H168Z" fill="#d9a987"/>
-<g id="scale" stroke="#7a1533" stroke-width="2"></g>
-<path d="M98 440H302L322 548H78Z" fill="#9c3d24"/><path d="M98 440H302L304 450H96Z" fill="#f2a06b"/>
-<rect x="46" y="556" width="308" height="26" rx="8" fill="#6d2316"/><rect x="46" y="556" width="308" height="7" rx="3.5" fill="#c5603a"/>
-<g id="rod"><rect x="196" y="24" width="8" height="436" rx="4" fill="url(#m)"/><g id="wt"><path d="M176 -20H224L214 24H186Z" fill="#ff5a36"/><path d="M206 -20H224L214 24H203Z" fill="#cf3517"/><path d="M176 -20H224L223 -15H177Z" fill="#ffb39d"/></g></g>
-<circle cx="200" cy="462" r="17" fill="url(#m)"/><circle cx="200" cy="462" r="6" fill="#7a1533"/>
+<svg viewBox="0 0 400 600" role="img" aria-label="흔들리는 추가 있는 마호가니 메트로놈">
+<defs>
+<linearGradient id="w"><stop stop-color="#5a2217"/><stop offset=".22" stop-color="#9a4a30"/><stop offset=".6" stop-color="#6e2b1c"/><stop offset="1" stop-color="#3c140e"/></linearGradient>
+<linearGradient id="d" x2="0" y2="1"><stop stop-color="#7d3422"/><stop offset="1" stop-color="#3d150e"/></linearGradient>
+<linearGradient id="m"><stop stop-color="#8d6a3a"/><stop offset=".35" stop-color="#fbe8c0"/><stop offset=".6" stop-color="#d8b981"/><stop offset="1" stop-color="#80592b"/></linearGradient>
+<linearGradient id="f" x2="0" y2="1"><stop stop-color="#1b0f0c"/><stop offset="1" stop-color="#2e1a14"/></linearGradient>
+<linearGradient id="s" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<radialGradient id="h"><stop stop-color="#090403" stop-opacity=".85"/><stop offset="1" stop-color="#090403" stop-opacity="0"/></radialGradient>
+<clipPath id="c"><path d="M150 72Q153 52 173 52H227Q247 52 250 72L338 556H62Z"/></clipPath></defs>
+<ellipse cx="200" cy="588" rx="198" ry="14" fill="url(#h)"/>
+<path d="M182 52Q182 38 200 38Q218 38 218 52Z" fill="url(#m)"/>
+<path d="M150 72Q153 52 173 52H227Q247 52 250 72L338 556H62Z" fill="url(#w)"/>
+<g clip-path="url(#c)"><g fill="none" stroke="#2d0d08" stroke-opacity=".28" stroke-width="2"><path d="M140 40Q128 230 78 560M158 40Q134 260 100 560M262 40Q276 250 330 560M244 40Q262 290 304 560"/></g><path d="M228 52H400V556H322Z" fill="#200805" opacity=".32"/><path d="M156 52H166L92 556H70Z" fill="url(#s)"/></g>
+<path d="M160 86H240L286 440H114Z" fill="url(#f)" stroke="url(#m)" stroke-width="2.5"/>
+<g id="scale" stroke="#d8b981" fill="#ecd9b4" font-family="'Cormorant Garamond','Times New Roman',serif" font-size="15" style="font-variant-numeric:lining-nums"></g>
+<path d="M98 440H302L323 548H77Z" fill="url(#d)"/><path d="M98 440H302L303 445H97Z" fill="#c27655"/><path d="M98 445H190L170 548H77Z" fill="url(#s)" opacity=".45"/>
+<rect x="152" y="500" width="96" height="24" rx="2" fill="url(#m)"/><path d="M164 512H236" stroke="#6b4a22"/><circle cx="158" cy="512" r="1.7" fill="#5b3d1a"/><circle cx="242" cy="512" r="1.7" fill="#5b3d1a"/>
+<rect x="48" y="554" width="304" height="25" rx="4" fill="url(#w)"/><rect x="48" y="554" width="304" height="4" rx="2" fill="#c27655"/><path d="M66 579H100V587H66ZM300 579H334V587H300Z" fill="url(#m)"/>
+<g id="rod"><rect x="197" y="22" width="6" height="438" rx="3" fill="url(#m)"/><g id="wt"><path d="M178 -18H222L213 22H187Z" fill="url(#m)"/><path d="M178 -18H222L221 -14H179Z" fill="#fff3d9"/><circle cx="200" cy="4" r="4.5" fill="#80592b"/></g></g>
+<circle cx="200" cy="462" r="15" fill="url(#m)"/><circle cx="200" cy="462" r="5" fill="#3d150e"/>
 </svg>
 </div>
 <div id="ctl">
 <h1>PC 메트로놈</h1>
-<div class="row"><output id="bpm" for="slide">100</output><div><p class="num" style="font-size:28px" id="mark"></p><p>분당 박 수 (BPM)</p><div class="row" style="margin-top:10px"><button data-d="-5">−5</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="5">+5</button></div></div></div>
+<div class="row tempo"><output id="bpm" for="slide">100</output><div><p class="num" id="mark"></p><p>분당 박 수 (BPM)</p><div class="row" style="margin-top:10px"><button data-d="-5">−5</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="5">+5</button></div></div></div>
 <input type="range" id="slide" min="20" max="300" aria-label="빠르기">
 <div class="row" id="marks"></div>
 <div><div id="beats"></div><small>박을 누르면 강하게 → 보통 → 쉼 순서로 바뀝니다.</small></div>
@@ -105,17 +120,19 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)');
 
 let ctx,bus,on=false,next=0,pos=0,bar=0,q=[],cur=null,flip=1,taps=[],gone=null,last=0,saved=0;
 
+const spot=b=>390-(300-b)/280*310; // 빠르기에 맞는 추의 높이
+const fill=e=>e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%');
 function drawBpm(){
-  $('bpm').textContent=S.bpm;$('slide').value=S.bpm;
+  $('bpm').textContent=S.bpm;$('slide').value=S.bpm;fill($('slide'));
   $('mark').textContent=M.reduce((a,m)=>Math.abs(m[1]-S.bpm)<Math.abs(a[1]-S.bpm)?m:a)[0];
-  $('wt').setAttribute('transform',`translate(0 ${390-(300-S.bpm)/280*310})`);
+  $('wt').setAttribute('transform',`translate(0 ${spot(S.bpm)})`);
 }
 function setBpm(v){S.bpm=lim(v,20,300);drawBpm();store()}
 function drawBeats(){
   $('beats').innerHTML=S.acc.map((l,i)=>`<button class="l${l}" data-i="${i}" aria-label="${i+1}박 ${['쉼','보통','강하게'][l]}"><i></i><span>${i+1}</span></button>`).join('');
   $('num').value=S.acc.length;
 }
-function drawAll(){drawBpm();drawBeats();for(const k of['sub','snd','vol','every','step','goal'])$(k).value=S[k];$('tr').checked=S.tr}
+function drawAll(){drawBpm();drawBeats();for(const k of['sub','snd','vol','every','step','goal'])$(k).value=S[k];$('tr').checked=S.tr;fill($('vol'))}
 
 function hit(t,lv){ // lv 3 강박, 2 보통박, 1 나눈 박
   const g=ctx.createGain(),o=ctx.createOscillator(),p=[0,.35,.65,1][lv];
@@ -185,7 +202,7 @@ function drawSongs(){
 
 $('num').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}박</option>`).join('');
 $('marks').innerHTML=M.map(m=>`<button data-b="${m[1]}">${m[0]} ${m[1]}</button>`).join('');
-$('scale').innerHTML=Array.from({length:15},(_,i)=>{const y=112+i*21;return`<path d="M${i%2?186:180} ${y}H${i%2?214:220}"/>`}).join('');
+$('scale').innerHTML=Array.from({length:14},(_,i)=>{const b=40+i*20,y=spot(b)+2,s=i%2?1:-1;return`<path d="M${200+s*6} ${y}h${s*7}"/><text x="${200+s*16}" y="${y+5}" stroke="none" text-anchor="${s>0?'start':'end'}">${b}</text>`}).join('');
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.d)setBpm(S.bpm+ +b.dataset.d);
@@ -196,7 +213,7 @@ document.addEventListener('click',e=>{
 $('play').onclick=toggle;$('tap').onclick=tap;
 $('slide').oninput=e=>setBpm(e.target.value);
 for(const k of['slide','vol'])$(k).addEventListener('pointerup',e=>e.target.blur());
-$('vol').oninput=e=>{S.vol=+e.target.value;if(on)bus.gain.value=(S.vol/100)**2;store()};
+$('vol').oninput=e=>{S.vol=+e.target.value;fill(e.target);if(on)bus.gain.value=(S.vol/100)**2;store()};
 $('num').onchange=e=>{const n=+e.target.value;S.acc=Array.from({length:n},(_,i)=>S.acc[i]??1);pos=0;store();drawBeats();e.target.blur()};
 $('sub').onchange=e=>{pos=Math.floor(pos/S.sub)*+e.target.value;S.sub=+e.target.value;store();e.target.blur()};
 $('snd').onchange=e=>{S.snd=e.target.value;store();e.target.blur()};
