@@ -101,6 +101,9 @@ function pick(id){
   base=info(src);target=null;refresh();
 }
 
+function sign(id,x,f){ // 높은음자리표 오선에 조표를 그린다. 숫자는 맨 윗줄에서 반 칸씩 내려온 수
+  $(id).replaceChildren(...(f>0?[0,3,-1,2,5,1,4]:[4,1,5,2,6,3,7]).slice(0,Math.abs(f)).map((s,n)=>{const u=document.createElementNS('http://www.w3.org/2000/svg','use');u.setAttribute('href',f>0?'#gs':'#gf');u.setAttribute('x',x+n*245);u.setAttribute('y',1100+s*125);return u}));
+}
 function refresh(){
   semis=Math.max(-24,Math.min(24,semis));
   if(target===null||mod(target-base.fifths-7*semis,12))target=near(semis);
@@ -110,6 +113,7 @@ function refresh(){
   out=transposeScore(src,semis,target-base.fifths);
   const i=info(out),n=Math.abs(semis),o=Math.floor(n/12),r=n%12;
   $('name').textContent=file;
+  sign('so',900,base.fifths);sign('sn',4650,i.fifths);
   $('r1').textContent=`원본 ${keyName(base.fifths,base.mode)}`;$('r2').textContent=keyName(i.fifths,base.mode);
   $('r3').textContent=n?`${[o?`${o}옥타브`:'',r?GAP[r]:''].filter(Boolean).join('와 ')} ${semis>0?'위로':'아래로'}`:'원래 음 그대로';
   const cl=/클라리넷/.test(INST[$('to').value][0])&&i.lo.midi<52&&src.querySelectorAll('part').length===1&&!src.querySelector('staves');
