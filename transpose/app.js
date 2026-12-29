@@ -1,0 +1,172 @@
+const $=i=>document.getElementById(i);
+const MAJ=['내림다','내림사','내림라','내림가','내림마','내림나','바','다','사','라','가','마','나','올림바','올림다'],MAJL='C♭ G♭ D♭ A♭ E♭ B♭ F C G D A E B F♯ C♯'.split(' ');
+const MIN=['내림가','내림마','내림나','바','다','사','라','가','마','나','올림바','올림다','올림사','올림라','올림가'],MINL='A♭m E♭m B♭m Fm Cm Gm Dm Am Em Bm F♯m C♯m G♯m D♯m A♯m'.split(' ');
+const GAP=['같은 음','단2도','장2도','단3도','장3도','완전4도','증4도','완전5도','단6도','장6도','단7도','장7도'];
+const DO={C:'도',D:'레',E:'미',F:'파',G:'솔',A:'라',B:'시'};
+const INST=[['피아노·노래 (C)',0],['B♭ 클라리넷',2],['A 클라리넷',3],['트럼펫 (B♭)',2],['소프라노 색소폰 (B♭)',2],['알토 색소폰 (E♭)',9],['테너 색소폰 (B♭)',14],['호른 (F)',7]];
+let tk,src,full,base,semis=2,target=null,view='t',pages=[],out,file='환희의 송가',job=0;
+
+const keyName=(f,mode)=>mode==='minor'?`${MIN[f+7]}단조 (${MINL[f+7]})`:mode?`${MAJ[f+7]}장조 (${MAJL[f+7]})`:`${MAJ[f+7]}장조 (${MAJL[f+7]}) 또는 ${MIN[f+7]}단조`;
+const say=t=>$('msg').textContent=t;
+const near=s=>{const f=mod(base.fifths+7*s+5,12)-5;return f}; // 조표가 적은 쪽
+const noteName=n=>DO[n.step]+({'-2':'♭♭','-1':'♭',1:'♯',2:'♯♯'}[n.alter]||'')+n.oct;
+
+function example(){ // 베토벤, 환희의 송가
+  const A='E E F G|G F E D|C C D E|E. De Dh',B='E E F G|G F E D|C C D E|D. Ce Ch',C='D D E C|D Ee Fe E C|D Ee Fe E D|C D G3h';
+  const ms=[A,B,C,B].join('|').split('|');
+  const ch=['C','G','C','G','C','G','C','C','G','G','G','D','C','G','C','C'];
+  return`<score-partwise version="4.0"><movement-title>환희의 송가</movement-title><identification><creator type="composer">L. v. Beethoven</creator></identification><part-list><score-part id="P1"><part-name/></score-part></part-list><part id="P1">${ms.map((m,i)=>`<measure number="${i+1}">${i?'':'<attributes><divisions>2</divisions><key><fifths>0</fifths><mode>major</mode></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>'}<harmony><root><root-step>${ch[i]}</root-step></root><kind text="">major</kind></harmony>${m.split(' ').map((n,j,all)=>{const[,s,o,l]=n.match(/^([A-G])(\d?)([.eh]?)$/),e=l==='e',pair=e&&all[j+1]?.endsWith('e')?'begin':e&&all[j-1]?.endsWith('e')?'end':'';return`<note><pitch><step>${s}</step><octave>${o||4}</octave></pitch><duration>${{'':2,'.':3,e:1,h:4}[l]}</duration><type>${e?'eighth':l==='h'?'half':'quarter'}</type>${l==='.'?'<dot/>':''}${pair?`<beam number="1">${pair}</beam>`:''}</note>`}).join('')}${i===15?'<barline location="right"><bar-style>light-heavy</bar-style></barline>':''}</measure>`).join('')}</part></score-partwise>`;
+}
+
+function parse(text){
+  const d=new DOMParser().parseFromString(text,'application/xml');
+  if(d.querySelector('parsererror'))throw Error('파일 내용이 손상되어 읽을 수 없습니다.');
+  const r=d.documentElement.tagName;
+  if(r==='score-timewise')throw Error('이 파일은 드물게 쓰는 형식(timewise)입니다. MuseScore에서 열어 MusicXML로 다시 내보내 주세요.');
+  if(r!=='score-partwise')throw Error('악보 파일이 아닙니다. MusicXML 파일인지 확인해 주세요.');
+  if(!d.querySelector('pitch'))throw Error('이 악보에는 조옮김할 음표가 없습니다.');
+  return d;
+}
+const decode=b=>new TextDecoder(b[0]===0xFE&&b[1]===0xFF?'utf-16be':b[0]===0xFF&&b[1]===0xFE?'utf-16le':'utf-8').decode(b);
+
+async function unzip(b){ // 압축 악보(.mxl)에서 필요한 파일만 꺼낸다
+  const v=new DataView(b.buffer,b.byteOffset,b.length);let e=b.length-22;
+  while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw Error('압축 악보를 열 수 없습니다.');
+  const list={};let p=v.getUint32(e+16,true);
+  for(let i=v.getUint16(e+10,true);i--;){
+    const n=v.getUint16(p+28,true),name=new TextDecoder().decode(b.subarray(p+46,p+46+n));
+    list[name]={how:v.getUint16(p+10,true),size:v.getUint32(p+20,true),at:v.getUint32(p+42,true)};
+    p+=46+n+v.getUint16(p+30,true)+v.getUint16(p+32,true);
+  }
+  const get=async n=>{const f=list[n],s=f.at+30+v.getUint16(f.at+26,true)+v.getUint16(f.at+28,true),raw=b.subarray(s,s+f.size);
+    return f.how?new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()):raw};
+  let root;
+  if(list['META-INF/container.xml'])root=new DOMParser().parseFromString(decode(await get('META-INF/container.xml')),'application/xml').querySelector('rootfile')?.getAttribute('full-path');
+  if(!list[root])root=Object.keys(list).find(n=>/\.(musicxml|xml)$/i.test(n)&&!n.startsWith('META-INF'));
+  if(!root)throw Error('압축 파일 안에 악보가 없습니다.');
+  return get(root);
+}
+
+async function open(f){
+  say('');
+  try{
+    if(/\.(pdf|jpe?g|png|heic|webp|gif)$/i.test(f.name))throw Error('사진과 PDF 악보는 아직 읽지 못합니다. 아래 "사진이나 PDF 악보만 있다면"을 펼쳐 보세요.');
+    if(/\.(mscz|mscx|sib|musx|mus)$/i.test(f.name))throw Error('이 파일은 악보 프로그램 전용입니다. 그 프로그램에서 "MusicXML로 내보내기"를 한 뒤 올려 주세요.');
+    if(/\.midi?$/i.test(f.name))throw Error('MIDI 파일은 읽지 못합니다. MuseScore에서 열어 MusicXML로 내보내 주세요.');
+    let b=new Uint8Array(await f.arrayBuffer());
+    if(b[0]===0x50&&b[1]===0x4B)b=await unzip(b);
+    const d=parse(decode(b));
+    file=f.name.replace(/\.[^.]+$/,'');use(d);
+  }catch(e){say(e.message)}
+}
+function use(d){
+  full=d;
+  const ps=[...d.querySelectorAll('part-list>score-part')];
+  $('partbox').hidden=ps.length<2;
+  $('part').replaceChildren(new Option('전체 악보',''),...ps.map((p,i)=>new Option(val(p,'part-name')||`파트 ${i+1}`,p.id||p.getAttribute('id'))));
+  pick('');
+}
+function pick(id){
+  src=full;
+  if(id){src=full.cloneNode(true);
+    for(const p of [...src.documentElement.children])if(p.tagName==='part'&&p.getAttribute('id')!==id)p.remove();
+    for(const p of [...kid(src.documentElement,'part-list').children])if(p.getAttribute('id')!==id||p.tagName!=='score-part')p.remove();
+    if(!src.querySelector('pitch')){src=full;$('part').value='';say('그 파트에는 조옮김할 음표가 없습니다.')}
+  }
+  base=info(src);target=null;refresh();
+}
+
+function refresh(){
+  semis=Math.max(-24,Math.min(24,semis));
+  if(target===null||mod(target-base.fifths-7*semis,12))target=near(semis);
+  const minor=base.mode==='minor';
+  $('key').replaceChildren(...Array.from({length:13},(_,i)=>i-6).map(f=>new Option(`${(minor?MIN:MAJ)[f+7]}${minor?'단조':'장조'} (${(minor?MINL:MAJL)[f+7]})${f?` ${f>0?'♯':'♭'}${Math.abs(f)}개`:''}`,f)));
+  $('key').value=target;
+  out=transposeScore(src,semis,target-base.fifths);
+  const i=info(out),n=Math.abs(semis),o=Math.floor(n/12),r=n%12;
+  $('name').textContent=file;
+  $('r1').textContent=`원본 ${keyName(base.fifths,base.mode)}`;$('r2').textContent=keyName(i.fifths,base.mode);
+  $('r3').textContent=n?`${[o?`${o}옥타브`:'',r?GAP[r]:''].filter(Boolean).join('와 ')} ${semis>0?'위로':'아래로'}`:'원래 음 그대로';
+  const cl=/클라리넷/.test(INST[$('to').value][0])&&i.lo.midi<52&&src.querySelectorAll('part').length===1&&!src.querySelector('staves');
+  $('r4').textContent=`음역 ${noteName(i.lo)}부터 ${noteName(i.hi)}까지${cl?'. 클라리넷 최저음 미3보다 낮은 음이 있으니 한 옥타브 올려 보세요.':''}`;
+  draw();
+}
+
+function draw(){
+  if(!tk||!src)return;
+  const my=++job;$('print').disabled=$('pdf').disabled=$('xml').disabled=true;
+  setTimeout(()=>{
+    if(my!==job)return;
+    try{
+      tk.setOptions({pageWidth:2100,pageHeight:2970,pageMarginLeft:110,pageMarginRight:110,pageMarginTop:110,pageMarginBottom:110,unit:+$('size').value,scale:100,breaks:'auto',footer:'none',header:'auto',svgViewBox:true});
+      if(!tk.loadData(new XMLSerializer().serializeToString(view==='t'?out:src)))throw 0;
+      const svg=Array.from({length:tk.getPageCount()},(_,i)=>tk.renderToSVG(i+1));
+      if(!svg.length)throw 0;
+      for(const p of pages)URL.revokeObjectURL(p.url);
+      pages=svg.map(s=>{const t=s.replace(/<svg /,'<svg width="2100" height="2970" ').replace(/(<svg width="2100" height="2970"[^>]*?) width="[^"]*" height="[^"]*"/,'$1');return{url:URL.createObjectURL(new Blob([t],{type:'image/svg+xml'}))}});
+      $('pages').replaceChildren(...pages.map((p,i)=>{const im=new Image();im.src=p.url;im.width=2100;im.height=2970;im.style.height='auto';im.alt=`${file} ${view==='t'?'조옮김한 악보':'원본 악보'} ${i+1}쪽`;return im}));
+      $('wait').hidden=true;$('print').disabled=$('pdf').disabled=$('xml').disabled=false;
+    }catch{$('pages').replaceChildren();$('wait').hidden=false;$('wait').textContent='이 악보를 그리지 못했습니다. MuseScore에서 열어 MusicXML로 다시 내보낸 뒤 올려 보세요.'}
+  },20);
+}
+
+async function save(name,blob){
+  if(window.claude?.use){ // Claude 미리보기 화면에서는 전용 저장 기능을 쓴다
+    const d=await claude.use('downloads');if(!d){say('이 화면에서는 파일을 저장할 수 없습니다.');return}
+    try{await d.save({filename:name,data:blob})}catch(e){if(e?.code!=='declined')say('파일을 저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.')}
+    return;
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+const outName=()=>`${file} - ${view==='t'?keyName(target,base.mode||'major').replace(/ .*/,''):'원본'}`;
+
+async function makePdf(){ // A4 한 쪽에 300dpi 그림 한 장
+  const enc=new TextEncoder(),parts=[],at=[];let len=0;
+  const put=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+  const obj=(n,...x)=>{at[n]=len;put(n+' 0 obj\n');x.forEach(put);put('\nendobj\n')};
+  put('%PDF-1.4\n');const N=pages.length;
+  obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,`<</Type/Pages/Count ${N}/Kids[${pages.map((_,i)=>3+i*3+' 0 R').join(' ')}]>>`);
+  const c=document.createElement('canvas');c.width=2480;c.height=3508;const g=c.getContext('2d');
+  for(let i=0;i<N;i++){
+    const im=new Image();im.src=pages[i].url;await im.decode();
+    g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+    const j=new Uint8Array(await(await new Promise(r=>c.toBlob(r,'image/jpeg',.92))).arrayBuffer()),n=3+i*3,s='q 595.28 0 0 841.89 0 0 cm /I Do Q';
+    obj(n,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${n+2} 0 R>>>>/Contents ${n+1} 0 R>>`);
+    obj(n+1,`<</Length ${s.length}>>stream\n${s}\nendstream`);
+    obj(n+2,`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>stream\n`,j,'\nendstream');
+  }
+  const x=len,T=3+N*3;put(`xref\n0 ${T}\n0000000000 65535 f \n${at.slice(1).map(a=>String(a).padStart(10,'0')+' 00000 n \n').join('')}trailer<</Size ${T}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+
+function engineLoaded(){verovio.module.onRuntimeInitialized=()=>{tk=new verovio.toolkit();draw()}}
+function engineFailed(){$('wait').textContent='악보 그리는 도구를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.'}
+
+for(const k of['from','to'])$(k).replaceChildren(...INST.map((x,i)=>new Option(x[0],i)));
+$('to').value=1;
+const byInst=()=>{semis=INST[$('to').value][1]-INST[$('from').value][1];target=null;refresh()};
+$('from').onchange=$('to').onchange=byInst;
+const move=n=>{semis+=n;if(n%12)target=null;refresh()};
+$('dn').onclick=()=>move(-1);$('up').onclick=()=>move(1);$('od').onclick=()=>move(-12);$('ou').onclick=()=>move(12);
+$('key').onchange=e=>{target=+e.target.value;const s=mod(7*(target-base.fifths),12);semis=s>6?s-12:s;refresh()};
+$('part').onchange=e=>{say('');pick(e.target.value)};
+$('size').onchange=draw;
+const show=v=>{view=v;$('vo').setAttribute('aria-pressed',v==='o');$('vt').setAttribute('aria-pressed',v==='t');draw()};
+$('vo').onclick=()=>show('o');$('vt').onclick=()=>show('t');
+$('file').onchange=e=>{const f=e.target.files[0];if(f)open(f);e.target.value=''};
+let depth=0;
+addEventListener('dragenter',e=>{e.preventDefault();depth++;document.body.classList.add('over')});
+addEventListener('dragleave',()=>{if(--depth<=0){depth=0;document.body.classList.remove('over')}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();depth=0;document.body.classList.remove('over');const f=e.dataTransfer.files[0];if(f)open(f)});
+$('xml').onclick=()=>save(outName()+'.musicxml',new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString((view==='t'?out:src).documentElement)],{type:'application/vnd.recordare.musicxml+xml'}));
+$('pdf').onclick=async()=>{const b=$('pdf');b.disabled=true;b.textContent='PDF 만드는 중';try{await save(outName()+'.pdf',await makePdf())}catch{say('PDF를 만들지 못했습니다. 다시 눌러 주세요.')}b.disabled=false;b.textContent='PDF로 저장'};
+use(parse(example()));
+$('print').onclick=async()=>{ // 인쇄 창의 파일 이름이 곡 이름이 되도록 제목을 잠시 바꾼다
+  await Promise.all([...$('pages').children].map(i=>i.decode().catch(()=>{})));
+  const t=document.title;document.title=outName();window.print();document.title=t;
+};
+if(window.claude?.use){ // Claude 미리보기 화면은 인쇄와 MusicXML 저장을 막는다
+  $('xml').hidden=$('print').hidden=true;$('phow').hidden=false;document.body.classList.add('solo');
+}

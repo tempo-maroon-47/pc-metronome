@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>악보 조옮김</title>
+<meta name="claude:search" content="MusicXML 악보 파일을 올리면 원하는 조나 악기에 맞게 조옮김하고 PDF와 MusicXML로 내려받는 한국어 웹 도구. 조표, 임시표, 코드 이름까지 함께 바뀐다. 왼쪽에 설정, 오른쪽에 흰 악보가 보이는 밝은 화면. Sheet music transposer, transpose score for clarinet, saxophone, trumpet.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#e9e6df;--ink:#16211f;--soft:#56625f;--line:#c9cdc8;--main:#0b6b6b;--hot:#ee6a4c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:372px minmax(0,1fr);min-height:100vh}
+#panel{background:#fff;padding:28px 26px 40px;display:grid;gap:22px;align-content:start}
+h1{font-size:34px;line-height:1.1;margin:0;letter-spacing:-.02em}h2{font-size:17px;margin:0 0 8px}p{margin:0}
+section{display:grid;gap:10px}section h2{margin:0}
+small{font-size:14px;color:var(--soft)}
+button,select{font:inherit;color:inherit;min-height:46px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:6px 14px;width:100%}
+button{cursor:pointer}button:hover{border-color:var(--main)}button:disabled{opacity:.45;cursor:default}
+:focus-visible,#file:focus-visible+label{outline:3px solid var(--hot);outline-offset:2px}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+#drop{display:grid;place-items:center;text-align:center;gap:2px;padding:20px 14px;border:2px dashed var(--main);border-radius:10px;cursor:pointer;background:#eef6f5}
+#drop b{font-size:18px;color:var(--main)}.over #drop{background:#d3ebe8}
+#msg:empty{display:none}#msg{background:#fdeae5;border-radius:8px;padding:12px 14px;font-size:15px;white-space:pre-line;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--soft)}label.f select{color:var(--ink);font-size:16px}
+#res{background:var(--main);color:#fff;border-radius:10px;padding:16px 18px;display:grid;gap:2px}
+#res b{font-size:24px;line-height:1.25}#res span{font-size:15px}
+#print,.solo #pdf{background:var(--hot);border-color:var(--hot);color:#2b0d05;font-weight:700;font-size:18px;min-height:56px}
+#desk{padding:22px clamp(16px,3vw,44px) 48px}
+#bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;max-width:900px;margin:0 auto 16px}
+#bar button{width:auto}#bar button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#bar div{display:flex;gap:8px}#name{font-weight:600;overflow-wrap:anywhere}
+#pages{display:grid;gap:20px;max-width:900px;margin:auto}#pages img{width:100%;display:block;background:#fff;box-shadow:0 2px 14px #3b352522}
+#wait{max-width:900px;margin:auto;background:#fff;padding:60px 24px;text-align:center}
+details{font-size:15px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}details li{margin-bottom:6px}ol,ul{padding-left:22px;margin:0 0 10px}a{color:var(--main)}
+[hidden]{display:none!important}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}#panel{padding:22px 16px 28px}}
+@page{size:A4 portrait;margin:0}
+@media print{body{background:#fff}#panel,#bar,#wait{display:none!important}main,#pages{display:block;min-height:0;max-width:none}#desk{padding:0}
+#pages img{width:210mm!important;height:296mm!important;box-shadow:none;break-inside:avoid}#pages img:not(:last-child){break-after:page}}
+</style>
+</head>
+<body>
+<main>
+<div id="panel">
+<h1>악보 조옮김</h1>
+<section><h2>악보 올리기</h2>
+<input type="file" id="file" accept=".musicxml,.mxl,.xml,.pdf,.jpg,.jpeg,.png,.mscz"><label for="file" id="drop"><b>악보 파일 고르기</b><span>또는 여기에 끌어다 놓기</span><small>MusicXML 파일 (.musicxml .mxl .xml)</small></label>
+<p id="msg" role="alert"></p>
+<label class="f" id="partbox" hidden>파트<select id="part"></select></label></section>
+<section><h2>어떻게 바꿀까요</h2>
+<div class="two"><label class="f">지금 악보의 악기<select id="from"></select></label><label class="f">연주할 악기<select id="to"></select></label></div>
+<label class="f">바꿀 조<select id="key"></select></label>
+<div class="two"><button id="dn">반음 내리기</button><button id="up">반음 올리기</button><button id="od">한 옥타브 내리기</button><button id="ou">한 옥타브 올리기</button></div>
+<div id="res" aria-live="polite"><span id="r1"></span><b id="r2"></b><span id="r3"></span><span id="r4"></span></div></section>
+<section><h2>인쇄하고 저장하기</h2><button id="print" disabled>인쇄하기</button><small id="phow" hidden>인쇄하려면 PDF로 저장한 뒤 그 파일을 열어 Ctrl+P를 누르세요.</small><button id="pdf" disabled>PDF로 저장</button><button id="xml" disabled>MusicXML로 저장</button>
+<label class="f">음표 크기<select id="size"><option value="7.5">작게</option><option value="9" selected>보통</option><option value="11">크게</option></select></label></section>
+<details><summary>사진이나 PDF 악보만 있다면</summary><p>이 도구는 아직 사진과 PDF에서 음표를 읽지 못합니다. 먼저 MusicXML 파일로 바꿔 주세요.</p><ol><li>무료 프로그램 Audiveris에서 PDF나 스캔한 악보를 엽니다.</li><li>잘못 읽은 음표를 고칩니다.</li><li>MusicXML로 내보낸 파일을 여기에 올립니다.</li></ol><p>MuseScore, Sibelius, Finale로 만든 악보는 내보내기 메뉴에서 MusicXML을 고르면 됩니다.</p></details>
+<small>올린 악보는 이 브라우저 안에서만 처리되고 다른 곳으로 보내지지 않습니다.</small>
+</div>
+<div id="desk"><div id="bar"><span id="name"></span><div><button id="vo" aria-pressed="false">원본</button><button id="vt" aria-pressed="true">조옮김</button></div></div>
+<p id="wait">악보 그리는 도구를 불러오고 있습니다. 처음 한 번은 8MB 정도를 받아서 조금 걸립니다.</p><div id="pages"></div></div>
+</main>
+<script src="transpose.js"></script>
+<script src="app.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/verovio@6.4.1/dist/verovio-toolkit-wasm.js" onload="engineLoaded()" onerror="engineFailed()"></script>
+</body>
+</html>
