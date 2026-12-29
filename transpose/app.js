@@ -114,8 +114,8 @@ function refresh(){
   const i=info(out),n=Math.abs(semis),o=Math.floor(n/12),r=n%12;
   $('name').textContent=file;
   sign('so',900,base.fifths);sign('sn',4650,i.fifths);
-  $('r1').textContent=`원본 ${keyName(base.fifths,base.mode)}`;$('r2').textContent=keyName(i.fifths,base.mode);
-  $('r3').textContent=n?`${[o?`${o}옥타브`:'',r?GAP[r]:''].filter(Boolean).join('와 ')} ${semis>0?'위로':'아래로'}`:'원래 음 그대로';
+  $('r1').textContent=`원본 ${keyName(base.fifths,base.mode)}`;const[k,alt]=keyName(i.fifths,base.mode).split(' 또는 ');$('r2').textContent=k;
+  $('r3').textContent=(alt?`또는 ${alt}, `:'')+(n?`${[o?`${o}옥타브`:'',r?GAP[r]:''].filter(Boolean).join('와 ')} ${semis>0?'위로':'아래로'}`:'원래 음 그대로');
   const cl=/클라리넷/.test(INST[$('to').value][0])&&i.lo.midi<52&&src.querySelectorAll('part').length===1&&!src.querySelector('staves');
   $('r4').textContent=`음역 ${noteName(i.lo)}부터 ${noteName(i.hi)}까지${cl?'. 클라리넷 최저음 미3보다 낮은 음이 있으니 한 옥타브 올려 보세요.':''}`;
   draw();
