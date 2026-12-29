@@ -10,4 +10,4 @@
 
 ## 악보 조옮김
 
-`transpose/` 폴더에 있습니다. MusicXML 악보를 올리면 다른 조나 악기에 맞게 옮겨 인쇄하거나 PDF로 저장합니다. 악보는 브라우저 안에서만 처리됩니다. 악보를 그리는 데 [Verovio](https://www.verovio.org)를 씁니다.
+`transpose/` 폴더에 있습니다. 악보 사진, PDF, MusicXML을 올리면 음표를 읽어 다른 조나 악기에 맞게 옮겨 인쇄하거나 PDF로 저장합니다. 악보는 브라우저 안에서만 처리됩니다. 사용한 공개 소프트웨어는 `transpose/omr/NOTICE.md`에 있습니다.

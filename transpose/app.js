@@ -48,18 +48,42 @@ async function unzip(b){ // 압축 악보(.mxl)에서 필요한 파일만 꺼낸
   return get(root);
 }
 
-async function open(f){
-  say('');
+const PIC=/\.(pdf|jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i,HOME='https://tempo-maroon-47.github.io/pc-metronome/transpose/';
+let busy=false;
+async function open(list){
+  if(busy)return;
+  say('');const fs=[...list],f=fs[0];
   try{
-    if(/\.(pdf|jpe?g|png|heic|webp|gif)$/i.test(f.name))throw Error('사진과 PDF 악보는 아직 읽지 못합니다. 아래 "사진이나 PDF 악보만 있다면"을 펼쳐 보세요.');
-    if(/\.(mscz|mscx|sib|musx|mus)$/i.test(f.name))throw Error('이 파일은 악보 프로그램 전용입니다. 그 프로그램에서 "MusicXML로 내보내기"를 한 뒤 올려 주세요.');
+    if(fs.some(x=>PIC.test(x.name)||x.type.startsWith('image/')))return await read(fs.filter(x=>PIC.test(x.name)||x.type.startsWith('image/')));
+    if(/\.(mscz|mscx|sib|musx|mus)$/i.test(f.name))throw Error('이 파일은 악보 프로그램 전용입니다. 그 프로그램에서 PDF나 MusicXML로 내보낸 뒤 올려 주세요.');
     if(/\.midi?$/i.test(f.name))throw Error('MIDI 파일은 읽지 못합니다. MuseScore에서 열어 MusicXML로 내보내 주세요.');
     let b=new Uint8Array(await f.arrayBuffer());
     if(b[0]===0x50&&b[1]===0x4B)b=await unzip(b);
     const d=parse(decode(b));
-    file=f.name.replace(/\.[^.]+$/,'');use(d);
+    file=f.name.replace(/\.[^.]+$/,'');setPhotos([]);use(d);
   }catch(e){say(e.message)}
 }
+async function read(fs){ // 사진과 PDF에서 음표를 읽는다
+  if(window.claude?.use)throw Error('이 미리보기 화면에서는 사진과 PDF를 읽을 수 없습니다. 이 주소에서 열어 주세요.\n'+HOME);
+  if(!window.crossOriginIsolated||typeof SharedArrayBuffer==='undefined')throw Error('악보 인식을 준비하지 못했습니다. 페이지를 새로고침한 뒤 다시 올려 주세요. 시크릿 창에서는 안 될 수 있습니다.');
+  fs.sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));
+  busy=true;const t0=Date.now();let what='준비하는 중';
+  const show=()=>{$('bt').textContent=what;$('bs').textContent=`${Math.floor((Date.now()-t0)/1000)}초 지남. 한 쪽에 1분 안팎 걸립니다. 처음 한 번은 인식 도구 150MB를 받느라 더 걸립니다.`};
+  $('busy').hidden=false;$('pages').hidden=true;$('file').disabled=true;show();const tm=setInterval(show,1000);
+  try{
+    const R=await import('./omr/reader.js'),{xml,pages:pics,lost,skipped}=await R.readScore(fs,s=>{what=s;show()});
+    const d=parse(xml),n=fs[0].name.replace(/\.[^.]+$/,'');
+    file=/^(img|dsc|pxl|kakaotalk|screenshot|스크린샷|캡처|scan|image|photo|\d)/i.test(n)?'악보':n;
+    let w=kid(d.documentElement,'work');if(!w){w=d.createElement('work');d.documentElement.prepend(w)}
+    setKid(w,'work-title',file==='악보'?null:file,['opus']);
+    const ps=d.querySelectorAll('part-list>score-part');if(ps.length===1){setKid(ps[0],'part-name','',[]);setKid(ps[0],'part-abbreviation',null)}
+    setPhotos(pics);use(d);
+    say('음표를 읽었습니다. "올린 사진"과 "원본"을 번갈아 눌러 틀린 음이 없는지 꼭 확인해 주세요.'+(lost>0?`\n주의: 쪽마다 악기 수가 달라 합치는 중에 음 ${lost}개가 빠졌습니다. 한 쪽씩 따로 올려 주세요.`:'')+(skipped?`\n악보를 찾지 못한 ${skipped}쪽은 건너뛰었습니다.`:''));
+  }catch(e){console.error(e);say(e.message?.startsWith('!')?e.message.slice(1):'악보를 읽는 중에 문제가 생겼습니다. 새로고침한 뒤 다시 올려 주세요. 계속 안 되면 더 밝고 또렷한 사진으로 해 보세요.')}
+  finally{clearInterval(tm);busy=false;$('busy').hidden=true;$('pages').hidden=false;$('file').disabled=false}
+}
+let photos=[];
+function setPhotos(b){photos.forEach(URL.revokeObjectURL);photos=b.map(x=>URL.createObjectURL(x));$('vp').hidden=!b.length;if(view==='p')show('t')}
 function use(d){
   full=d;
   const ps=[...d.querySelectorAll('part-list>score-part')];
@@ -94,8 +118,10 @@ function refresh(){
 }
 
 function draw(){
-  if(!tk||!src)return;
-  const my=++job;$('print').disabled=$('pdf').disabled=$('xml').disabled=true;
+  if(!src||!tk&&view!=='p')return;
+  const my=++job;
+  if(view==='p'){$('print').disabled=$('pdf').disabled=$('xml').disabled=true;$('pages').replaceChildren(...photos.map((u,i)=>{const im=new Image();im.src=u;im.alt=`올린 악보 ${i+1}쪽`;return im}));return}
+ $('print').disabled=$('pdf').disabled=$('xml').disabled=true;
   setTimeout(()=>{
     if(my!==job)return;
     try{
@@ -152,14 +178,15 @@ $('dn').onclick=()=>move(-1);$('up').onclick=()=>move(1);$('od').onclick=()=>mov
 $('key').onchange=e=>{target=+e.target.value;const s=mod(7*(target-base.fifths),12);semis=s>6?s-12:s;refresh()};
 $('part').onchange=e=>{say('');pick(e.target.value)};
 $('size').onchange=draw;
-const show=v=>{view=v;$('vo').setAttribute('aria-pressed',v==='o');$('vt').setAttribute('aria-pressed',v==='t');draw()};
+function show(v){view=v;$('vp').setAttribute('aria-pressed',v==='p');$('vo').setAttribute('aria-pressed',v==='o');$('vt').setAttribute('aria-pressed',v==='t');draw()}
+$('vp').onclick=()=>show('p');
 $('vo').onclick=()=>show('o');$('vt').onclick=()=>show('t');
-$('file').onchange=e=>{const f=e.target.files[0];if(f)open(f);e.target.value=''};
+$('file').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)open(f)};
 let depth=0;
 addEventListener('dragenter',e=>{e.preventDefault();depth++;document.body.classList.add('over')});
 addEventListener('dragleave',()=>{if(--depth<=0){depth=0;document.body.classList.remove('over')}});
 addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{e.preventDefault();depth=0;document.body.classList.remove('over');const f=e.dataTransfer.files[0];if(f)open(f)});
+addEventListener('drop',e=>{e.preventDefault();depth=0;document.body.classList.remove('over');if(e.dataTransfer.files.length)open(e.dataTransfer.files)});
 $('xml').onclick=()=>save(outName()+'.musicxml',new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString((view==='t'?out:src).documentElement)],{type:'application/vnd.recordare.musicxml+xml'}));
 $('pdf').onclick=async()=>{const b=$('pdf');b.disabled=true;b.textContent='PDF 만드는 중';try{await save(outName()+'.pdf',await makePdf())}catch{say('PDF를 만들지 못했습니다. 다시 눌러 주세요.')}b.disabled=false;b.textContent='PDF로 저장'};
 use(parse(example()));
