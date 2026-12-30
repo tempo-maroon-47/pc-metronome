@@ -97,6 +97,13 @@ _module('requests')
 
 import homr.main as H
 
+# homr는 모델 파일이 디스크에 있는지 보고, 없으면 그 단계를 조용히 건너뛴다.
+# 여기서는 모델이 다른 작업자(ort-worker.js)에 있으므로 빈 파일로 자리를 만들어 둔다.
+from homr import number_recognition, staff_relations
+for _p in (number_recognition.model_path, staff_relations.model_path, staff_relations.horizontal_model_path):
+    os.makedirs(os.path.dirname(_p), exist_ok=True)
+    open(_p, 'a').close()
+
 _parse = H.parse_staffs
 def parse_staffs(debug, multi, *a, **k):
     bridge.staffs(sum(len(m.staffs) for m in multi))

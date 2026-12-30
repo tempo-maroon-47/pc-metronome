@@ -78,7 +78,7 @@ async function read(fs){ // 사진과 PDF에서 음표를 읽는다
     setKid(w,'work-title',file==='악보'?null:file,['opus']);
     const ps=d.querySelectorAll('part-list>score-part');if(ps.length===1){setKid(ps[0],'part-name','',[]);setKid(ps[0],'part-abbreviation',null)}
     setPhotos(pics);use(d);
-    say('음표를 읽었습니다. "올린 사진"과 "원본"을 번갈아 눌러 틀린 음이 없는지 꼭 확인해 주세요.'+(lost>0?`\n주의: 쪽마다 악기 수가 달라 합치는 중에 음 ${lost}개가 빠졌습니다. 한 쪽씩 따로 올려 주세요.`:'')+(skipped?`\n악보를 찾지 못한 ${skipped}쪽은 건너뛰었습니다.`:''));
+    say('음표를 읽었습니다. "올린 사진"과 "원본"을 번갈아 눌러 틀린 음이 없는지 꼭 확인해 주세요.'+(semis?`\n지금은 ${$('from').selectedOptions[0].text} 악보를 ${$('to').selectedOptions[0].text}용으로 바꾸고 있습니다. 올린 악보가 이미 ${$('to').selectedOptions[0].text}용이면 "지금 악보의 악기"도 똑같이 골라 주세요.`:'')+(lost>0?`\n주의: 쪽마다 악기 수가 달라 합치는 중에 음 ${lost}개가 빠졌습니다. 한 쪽씩 따로 올려 주세요.`:'')+(skipped?`\n악보를 찾지 못한 ${skipped}쪽은 건너뛰었습니다.`:''));
   }catch(e){console.error(e);say(e.message?.startsWith('!')?e.message.slice(1):'악보를 읽는 중에 문제가 생겼습니다. 새로고침한 뒤 다시 올려 주세요. 계속 안 되면 더 밝고 또렷한 사진으로 해 보세요.')}
   finally{clearInterval(tm);busy=false;$('busy').hidden=true;$('pages').hidden=false;$('file').disabled=false}
 }
@@ -130,7 +130,8 @@ function draw(){
     if(my!==job)return;
     try{
       tk.setOptions({pageWidth:2100,pageHeight:2970,pageMarginLeft:110,pageMarginRight:110,pageMarginTop:110,pageMarginBottom:110,unit:+$('size').value,scale:100,breaks:'auto',footer:'none',header:'auto',svgViewBox:true});
-      if(!tk.loadData(new XMLSerializer().serializeToString(view==='t'?out:src)))throw 0;
+      // Verovio는 첫 마디부터 여러 마디 쉼이면 음자리표를 한 번 더 그린다. 묶음을 나눠 주면 그러지 않는다.
+      if(!tk.loadData(new XMLSerializer().serializeToString(view==='t'?out:src).replace(/(<\/clef>)(\s*<measure-style>)/,'$1</attributes><attributes>$2')))throw 0;
       const svg=Array.from({length:tk.getPageCount()},(_,i)=>tk.renderToSVG(i+1));
       if(!svg.length)throw 0;
       for(const p of pages)URL.revokeObjectURL(p.url);
