@@ -68,11 +68,11 @@ async function read(fs){ // 사진과 PDF에서 음표를 읽는다
   if(window.claude?.use)throw Error('이 미리보기 화면에서는 사진과 PDF를 읽을 수 없습니다. 이 주소에서 열어 주세요.\n'+HOME);
   if(!window.crossOriginIsolated||typeof SharedArrayBuffer==='undefined')throw Error('악보 인식을 준비하지 못했습니다. 페이지를 새로고침한 뒤 다시 올려 주세요. 시크릿 창에서는 안 될 수 있습니다.');
   fs.sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));
-  busy=true;const t0=Date.now();let what='준비하는 중';
-  const show=()=>{$('bt').textContent=what;$('bs').textContent=`${Math.floor((Date.now()-t0)/1000)}초 지남. 한 쪽에 1분 안팎 걸립니다. 처음 한 번은 인식 도구 150MB를 받느라 더 걸립니다.`};
-  $('busy').hidden=false;$('pages').hidden=true;$('file').disabled=true;show();const tm=setInterval(show,1000);
+  busy=true;const t0=Date.now();let what='준비하는 중',pct=0;
+  const show=()=>{const n=Math.floor(pct);$('bn').textContent=n+'%';$('bar2').style.width=pct+'%';$('meter').setAttribute('aria-valuenow',n);$('bt').textContent=what;$('bs').textContent=`${Math.floor((Date.now()-t0)/1000)}초 지남. 한 쪽에 1분 안팎 걸립니다. 처음 한 번은 인식 도구 150MB를 받느라 더 걸립니다.`};
+  $('busy').hidden=false;$('pages').hidden=true;if(innerWidth<=760)$('busy').scrollIntoView({block:'center'});$('file').disabled=true;show();const tm=setInterval(show,1000);
   try{
-    const R=await import('./omr/reader.js'),{xml,pages:shots,lost,skipped}=await R.readScore(fs,s=>{what=s;show()});
+    const R=await import('./omr/reader.js'),{xml,pages:shots,lost,skipped}=await R.readScore(fs,(s,p=pct)=>{what=s;pct=Math.max(pct,Math.min(100,p));show()});
     const d=parse(xml),n=fs[0].name.replace(/\.[^.]+$/,'');
     file=/^(img|dsc|pxl|kakaotalk|screenshot|스크린샷|캡처|scan|image|photo|\d)/i.test(n)?'악보':n;
     let w=kid(d.documentElement,'work');if(!w){w=d.createElement('work');d.documentElement.prepend(w)}

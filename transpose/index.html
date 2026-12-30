@@ -9,12 +9,12 @@
 // 악보 인식에 필요한 준비. 처음 열 때 한 번만 새로고침된다.
 if(!window.claude&&!window.crossOriginIsolated&&navigator.serviceWorker&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{let n=1;try{n=+sessionStorage.sw||0;sessionStorage.sw=n+1}catch{}if(n<1)location.reload()}).catch(()=>{});
 </script>
-<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Gowun+Batang&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond&family=Gowun+Batang&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
 <style>
 :root{--bg:#171110;--ink:#f1e8dc;--soft:#bfb0a1;--line:#57463d;--gold:#d8b981;--panel:#211917}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color-scheme:dark;background:#1c0e0c;color:var(--ink);font:16px/1.6 'IBM Plex Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;overflow-x:clip}
-h1,h2,#r2,#print,#drop b,#busy b{font-family:'Gowun Batang','Batang',serif;font-weight:400;line-height:1.2;margin:0}
+h1,h2,#r2,#print,#drop b{font-family:'Gowun Batang','Batang',serif;font-weight:400;line-height:1.2;margin:0}
 h1{font-size:34px}h2{font-size:21px}p{margin:0}
 main{display:grid;grid-template-columns:392px minmax(0,1fr);min-height:100vh}
 #panel{background:var(--bg);padding:34px 34px 44px;display:grid;gap:26px;align-content:start;border-inline-end:1px solid #3a2b25}
@@ -45,7 +45,7 @@ label.f{display:grid;gap:5px;font-size:14px;color:var(--soft)}label.f select{col
 #bar div{display:flex;gap:24px}#bar button{width:auto;border:0;border-bottom:1px solid transparent;border-radius:0;padding:6px 0;color:#dccbb9}
 #bar button[aria-pressed=true]{color:#edd3a2;border-color:#edd3a2}#name{overflow-wrap:anywhere;color:#dccbb9}
 #pages{display:grid;gap:28px}#pages img{width:100%;display:block;background:#fff;box-shadow:0 1px 2px #0008,0 22px 48px -8px #000a}
-#busy,#wait{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:44px 24px;text-align:center;margin-bottom:28px}#busy b{font-size:27px;color:var(--gold)}#busy p{color:var(--soft);margin-top:8px}
+#busy,#wait{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:44px 24px;text-align:center;margin-bottom:28px}#busy b{font:400 76px/1 'Cormorant Garamond','Times New Roman',serif;font-variant-numeric:lining-nums tabular-nums;color:var(--gold)}#meter{height:4px;max-width:460px;margin:22px auto 18px;background:var(--line)}#meter i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}#bt{font-size:18px}#bs{color:var(--soft);margin-top:6px}
 details{font-size:15px;border-bottom:1px solid var(--line)}details+details{margin-top:-26px}summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between}summary::-webkit-details-marker{display:none}summary::after{content:'+';color:var(--gold);font-size:20px}[open]>summary::after{content:'\2212'}
 details p{padding-bottom:16px;color:var(--soft)}details li{margin-bottom:6px;color:var(--soft)}ul{padding-left:20px;margin:0 0 12px}a{color:var(--gold)}.foot{display:grid;gap:8px}.foot small{overflow-wrap:anywhere}
 [hidden]{display:none!important}
@@ -85,7 +85,7 @@ details p{padding-bottom:16px;color:var(--soft)}details li{margin-bottom:6px;col
 <g class="o" stroke-width="16"><line x1="0" x2="2650" y1="1100" y2="1100"/><line x1="0" x2="2650" y1="1350" y2="1350"/><line x1="0" x2="2650" y1="1600" y2="1600"/><line x1="0" x2="2650" y1="1850" y2="1850"/><line x1="0" x2="2650" y1="2100" y2="2100"/><use href="#gc" x="100" y="1850"/><g id="so"></g></g>
 <g class="n" stroke-width="26"><line x1="2880" x2="3480" y1="1600" y2="1600"/><polyline points="3340,1460 3490,1600 3340,1740"/></g>
 <g class="n" stroke-width="16"><line x1="3750" x2="6400" y1="1100" y2="1100"/><line x1="3750" x2="6400" y1="1350" y2="1350"/><line x1="3750" x2="6400" y1="1600" y2="1600"/><line x1="3750" x2="6400" y1="1850" y2="1850"/><line x1="3750" x2="6400" y1="2100" y2="2100"/><use href="#gc" x="3850" y="1850"/><g id="sn"></g></g></svg></div><div id="bar"><span id="name"></span><div><button id="vp" aria-pressed="false" hidden>올린 사진</button><button id="vo" aria-pressed="false">원본</button><button id="vt" aria-pressed="true">조옮김</button></div></div>
-<p id="wait">악보 그리는 도구를 불러오고 있습니다. 처음 한 번은 8MB 정도를 받아서 조금 걸립니다.</p><div id="busy" role="status" hidden><b id="bt"></b><p id="bs"></p></div><div id="pages"></div></div>
+<p id="wait">악보 그리는 도구를 불러오고 있습니다. 처음 한 번은 8MB 정도를 받아서 조금 걸립니다.</p><div id="busy" hidden><b id="bn">0%</b><div id="meter" role="progressbar" aria-label="악보 읽기" aria-valuemin="0" aria-valuemax="100"><i id="bar2"></i></div><p id="bt"></p><p id="bs"></p></div><div id="pages"></div></div>
 </main>
 <script src="transpose.js"></script>
 <script src="app.js"></script>

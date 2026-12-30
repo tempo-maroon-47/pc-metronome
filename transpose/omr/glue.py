@@ -110,6 +110,21 @@ def parse_staffs(debug, multi, *a, **k):
     return _parse(debug, multi, *a, **k)
 H.parse_staffs = parse_staffs
 
+# 오선을 찾을 때 그림을 몇 묶음으로 나눠 보는지 알려 진행률을 계산하게 한다
+import homr.segmentation.inference_segnet as _seg
+_inference = _seg.inference
+def inference(image, *a, **k):
+    try: # 진행률 계산이 잘못되어도 인식은 계속한다
+        win = k['win_size']
+        step = k['step_size'] if k['step_size'] > 0 else win // 2
+        h, w = image.shape[:2]
+        n = len(range(0, max(h, win), step)) * len(range(0, max(w, win), step))
+        bridge.segs(-(-n // k['batch_size']))
+    except Exception:
+        pass
+    return _inference(image, *a, **k)
+_seg.inference = inference
+
 def read(n):
     cfg = H.ProcessingConfig(False, False, False, False, -1, False, False, False, False)
     args = H.XmlGeneratorArguments(False, None, None)
