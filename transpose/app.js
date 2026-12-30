@@ -53,6 +53,7 @@ let busy=false;
 async function open(list){
   if(busy)return;
   say('');const fs=[...list],f=fs[0];
+  if(/\.json$/i.test(f.name))return importShelf(f);
   try{
     if(fs.some(x=>PIC.test(x.name)||x.type.startsWith('image/')))return await read(fs.filter(x=>PIC.test(x.name)||x.type.startsWith('image/')));
     if(/\.(mscz|mscx|sib|musx|mus)$/i.test(f.name))throw Error('이 파일은 악보 프로그램 전용입니다. 그 프로그램에서 PDF나 MusicXML로 내보낸 뒤 올려 주세요.');
@@ -60,7 +61,7 @@ async function open(list){
     let b=new Uint8Array(await f.arrayBuffer());
     if(b[0]===0x50&&b[1]===0x4B)b=await unzip(b);
     const d=parse(decode(b));
-    file=f.name.replace(/\.[^.]+$/,'');setPhotos([]);use(d);
+    file=f.name.replace(/\.[^.]+$/,'');setPhotos([]);newScore();use(d);
   }catch(e){say(e.message)}
 }
 async function read(fs){ // 사진과 PDF에서 음표를 읽는다
@@ -71,18 +72,18 @@ async function read(fs){ // 사진과 PDF에서 음표를 읽는다
   const show=()=>{$('bt').textContent=what;$('bs').textContent=`${Math.floor((Date.now()-t0)/1000)}초 지남. 한 쪽에 1분 안팎 걸립니다. 처음 한 번은 인식 도구 150MB를 받느라 더 걸립니다.`};
   $('busy').hidden=false;$('pages').hidden=true;$('file').disabled=true;show();const tm=setInterval(show,1000);
   try{
-    const R=await import('./omr/reader.js'),{xml,pages:pics,lost,skipped}=await R.readScore(fs,s=>{what=s;show()});
+    const R=await import('./omr/reader.js'),{xml,pages:shots,lost,skipped}=await R.readScore(fs,s=>{what=s;show()});
     const d=parse(xml),n=fs[0].name.replace(/\.[^.]+$/,'');
     file=/^(img|dsc|pxl|kakaotalk|screenshot|스크린샷|캡처|scan|image|photo|\d)/i.test(n)?'악보':n;
     let w=kid(d.documentElement,'work');if(!w){w=d.createElement('work');d.documentElement.prepend(w)}
     setKid(w,'work-title',file==='악보'?null:file,['opus']);
     const ps=d.querySelectorAll('part-list>score-part');if(ps.length===1){setKid(ps[0],'part-name','',[]);setKid(ps[0],'part-abbreviation',null)}
-    joinTies(d);setPhotos(pics);odd=oddMeasures(d);use(d);
-    say('음표를 읽었습니다. "올린 사진"과 "원본"을 번갈아 눌러 틀린 음이 없는지 꼭 확인해 주세요.'+(odd.size?`\n${[...odd].slice(0,12).join(', ')}${odd.size>12?` 등 ${odd.size}개`:''}마디는 박자가 맞지 않아 잘못 읽었을 수 있습니다. "원본"에 빨간색으로 표시했습니다.`:'')+(semis?`\n지금은 ${$('from').selectedOptions[0].text} 악보를 ${$('to').selectedOptions[0].text}용으로 바꾸고 있습니다. 올린 악보가 이미 ${$('to').selectedOptions[0].text}용이면 "지금 악보의 악기"도 똑같이 골라 주세요.`:'')+(lost>0?`\n주의: 쪽마다 악기 수가 달라 합치는 중에 음 ${lost}개가 빠졌습니다. 한 쪽씩 따로 올려 주세요.`:'')+(skipped?`\n악보를 찾지 못한 ${skipped}쪽은 건너뛰었습니다.`:''));
+    joinTies(d);setPhotos(shots);odd=oddMeasures(d);newScore();use(d);
+    say('음표를 읽었습니다. "올린 사진"과 "원본"을 번갈아 눌러 틀린 음이 없는지 꼭 확인해 주세요.'+(odd.size?`\n${[...odd].slice(0,12).join(', ')}${odd.size>12?` 등 ${odd.size}개`:''}마디는 박자가 맞지 않아 잘못 읽었을 수 있습니다. "원본"에 빨간색으로 표시했습니다.`:'')+(semis?`\n지금은 ${$('from').selectedOptions[0].text} 악보를 ${$('to').selectedOptions[0].text}용으로 바꾸고 있습니다. 올린 악보가 이미 ${$('to').selectedOptions[0].text}용이면 "지금 악보의 악기"도 똑같이 골라 주세요.`:'')+'\n악보함에 저장해 두면 다음에는 다시 읽지 않고 바로 열 수 있습니다.'+(lost>0?`\n주의: 쪽마다 악기 수가 달라 합치는 중에 음 ${lost}개가 빠졌습니다. 한 쪽씩 따로 올려 주세요.`:'')+(skipped?`\n악보를 찾지 못한 ${skipped}쪽은 건너뛰었습니다.`:''));
   }catch(e){console.error(e);say(e.message?.startsWith('!')?e.message.slice(1):'악보를 읽는 중에 문제가 생겼습니다. 새로고침한 뒤 다시 올려 주세요. 계속 안 되면 더 밝고 또렷한 사진으로 해 보세요.')}
   finally{clearInterval(tm);busy=false;$('busy').hidden=true;$('pages').hidden=false;$('file').disabled=false}
 }
-let photos=[],odd=new Set();
+let photos=[],pics=[],odd=new Set();
 // 마디 안 길이의 합이 박자표와 다르면 잘못 읽었을 가능성이 크다. 못갖춘마디가 흔한 첫 마디와 끝 마디,
 // 도돌이표 앞뒤로 한 마디가 둘로 나뉜 곳은 뺀다.
 function oddMeasures(d){
@@ -127,7 +128,7 @@ function marked(d){ // 의심스러운 마디를 원본 보기에서만 빨갛�
   for(const m of c.querySelectorAll('part>measure'))if(odd.has(m.getAttribute('number')))for(const n of m.querySelectorAll('note'))n.setAttribute('color','#d0021b');
   return c;
 }
-function setPhotos(b){odd=new Set();photos.forEach(URL.revokeObjectURL);photos=b.map(x=>URL.createObjectURL(x));$('vp').hidden=!b.length;if(view==='p')show('t')}
+function setPhotos(b){odd=new Set();pics=b;photos.forEach(URL.revokeObjectURL);photos=b.map(x=>URL.createObjectURL(x));$('vp').hidden=!b.length;if(view==='p')show('t')}
 function use(d){
   full=d;
   const ps=[...d.querySelectorAll('part-list>score-part')];
@@ -156,7 +157,7 @@ function refresh(){
   $('key').value=target;
   out=transposeScore(src,semis,target-base.fifths);
   const i=info(out),n=Math.abs(semis),o=Math.floor(n/12),r=n%12;
-  $('name').textContent=file;
+  $('name').textContent=file;if(document.activeElement!==$('title'))$('title').value=file;
   sign('so',900,base.fifths);sign('sn',4650,i.fifths);
   $('r1').textContent=`원본 ${keyName(base.fifths,base.mode)}`;const[k,alt]=keyName(i.fifths,base.mode).split(' 또는 ');$('r2').textContent=k;
   $('r3').textContent=(alt?`또는 ${alt}, `:'')+(n?`${[o?`${o}옥타브`:'',r?GAP[r]:''].filter(Boolean).join('와 ')} ${semis>0?'위로':'아래로'}`:'원래 음 그대로');

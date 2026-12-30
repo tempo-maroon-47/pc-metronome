@@ -20,11 +20,14 @@ main{display:grid;grid-template-columns:392px minmax(0,1fr);min-height:100vh}
 #panel{background:var(--bg);padding:34px 34px 44px;display:grid;gap:26px;align-content:start;border-inline-end:1px solid #3a2b25}
 section{display:grid;gap:12px}section h2{padding-bottom:10px;border-bottom:1px solid var(--line)}
 small{font-size:14px;color:var(--soft)}
-button,select{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:3px;background:transparent;padding:6px 14px;width:100%;transition:border-color .2s,color .2s}
-select{background:var(--panel)}option{background:#211917;color:#f1e8dc}
+button,select,.btn,input[type=text]{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:3px;background:transparent;padding:6px 14px;width:100%;transition:border-color .2s,color .2s}
+select,input[type=text]{background:var(--panel)}.btn{display:grid;place-items:center;cursor:pointer}.btn:hover{border-color:var(--gold);color:var(--gold)}option{background:#211917;color:#f1e8dc}
 button{cursor:pointer}button:hover:enabled,select:hover{border-color:var(--gold)}button:hover:enabled{color:var(--gold)}button:disabled{opacity:.45;cursor:default}
-:focus-visible,#file:focus-visible+label{outline:2px solid var(--gold);outline-offset:3px}
-#file{position:absolute;opacity:0;width:1px;height:1px}
+:focus-visible,#file:focus-visible+label,#in:focus-visible+label{outline:2px solid var(--gold);outline-offset:3px}
+.keep{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:10px;color:var(--ink);font-size:16px}
+#shelf{list-style:none;margin:0;padding:0;max-height:292px;overflow-y:auto}#shelf:empty,#libmsg:empty{display:none}#shelf li{display:flex;border-bottom:1px solid #3a2b25}#shelf button{border:0;width:auto;flex:none;padding:8px 4px;color:var(--soft);font-size:14px}#shelf .o{flex:1;text-align:start;display:grid;color:var(--soft)}#shelf b{font-weight:400;font-size:16px;color:var(--ink);overflow-wrap:anywhere}#shelf button:hover,#shelf .o:hover b,#shelf [aria-current] b{color:var(--gold)}
+#libmsg{font-size:15px;color:var(--gold)}#libmsg button{width:auto;min-height:36px;padding:2px 12px;margin-inline-start:6px}#lib details{border:0}#lib details .two{padding-bottom:6px}
+#file,#in{position:absolute;opacity:0;width:1px;height:1px}
 #drop{display:grid;place-items:center;text-align:center;gap:4px;padding:22px 14px;border:1px solid var(--gold);border-radius:3px;cursor:pointer;background:var(--panel);box-shadow:inset 0 0 0 5px var(--panel),inset 0 0 0 6px #6b563f;transition:background .2s}
 #drop b{font-size:24px;color:var(--gold)}#drop:hover,.over #drop{background:#33241f}
 #msg:empty{display:none}#msg{border:1px solid #a8674f;background:#3a1f18;border-radius:3px;padding:12px 14px;font-size:15px;white-space:pre-line;overflow-wrap:anywhere}
@@ -62,6 +65,11 @@ details p{padding-bottom:16px;color:var(--soft)}details li{margin-bottom:6px;col
 <input type="file" id="file" multiple accept="image/*,.pdf,.musicxml,.mxl,.xml"><label for="file" id="drop"><b>악보 고르기</b><span>또는 여기에 끌어다 놓기</span><small>사진, PDF, MusicXML. 여러 장도 됩니다.</small></label>
 <p id="msg" role="alert"></p>
 <label class="f" id="partbox" hidden>파트<select id="part"></select></label></section>
+<section id="lib"><h2>내 악보함</h2>
+<label class="f">곡 이름<span class="keep"><input id="title" type="text" maxlength="80" autocomplete="off"><button id="keep">저장</button></span></label>
+<ul id="shelf"></ul><small id="none">저장한 악보가 없습니다. 저장하면 다음에 바로 열 수 있습니다.</small>
+<p id="libmsg" role="status"></p>
+<details><summary>다른 기기로 옮기기, 백업</summary><p>저장한 악보는 지금 쓰는 기기의 이 브라우저에만 있습니다. 브라우저에서 사이트 데이터를 지우면 함께 지워지니, 가끔 백업해 두세요. 백업 파일을 다른 PC나 휴대폰에서 불러오면 그대로 옮겨집니다.</p><div class="two"><button id="out">백업 저장</button><span><input type="file" id="in" accept=".json,application/json"><label for="in" class="btn">백업 불러오기</label></span></div></details></section>
 <section><h2>어떻게 바꿀까요</h2>
 <div class="two"><label class="f">지금 악보의 악기<select id="from"></select></label><label class="f">연주할 악기<select id="to"></select></label></div>
 <label class="f">바꿀 조<select id="key"></select></label>
@@ -70,7 +78,7 @@ details p{padding-bottom:16px;color:var(--soft)}details li{margin-bottom:6px;col
 <label class="f">음표 크기<select id="size"><option value="7.5">작게</option><option value="9" selected>보통</option><option value="11">크게</option></select></label></section>
 <details><summary>사진을 잘 찍으려면</summary><ul><li>악보를 평평하게 펴고 바로 위에서 찍습니다.</li><li>밝은 곳에서, 손 그림자가 지지 않게 합니다.</li><li>한 쪽이 화면에 가득 차게, 오선이 또렷하게 나오도록 합니다.</li><li>여러 쪽은 한꺼번에 고르면 파일 이름 순서대로 이어집니다.</li></ul></details>
 <details><summary>읽지 못하는 것</summary><p>가사, 코드 이름, 연습 번호(A, B), 셈여림표는 읽지 못합니다. 손으로 쓴 악보는 틀리기 쉽습니다. 틀린 음은 MusicXML로 저장해 무료 프로그램 MuseScore에서 고칠 수 있습니다.</p></details>
-<div class="foot"><small>올린 악보는 이 브라우저 안에서만 처리되고 다른 곳으로 보내지지 않습니다.</small>
+<div class="foot"><small>올린 악보와 저장한 악보는 이 브라우저 안에만 있고 다른 곳으로 보내지지 않습니다.</small>
 <small>Uses <a href="https://github.com/liebharc/homr">homr (https://github.com/liebharc/homr)</a>, licensed under AGPL-3.0. <a href="omr/NOTICE.md">사용한 공개 소프트웨어</a></small></div>
 </div>
 <div id="desk"><div id="res"><div aria-live="polite"><span id="r1"></span><b id="r2"></b><span id="r3"></span><span id="r4"></span></div><svg id="sig" viewBox="0 0 6400 3050" aria-hidden="true"><defs><path id="gc" transform="scale(1,-1)" d="M441 -245c-23 -4 -48 -6 -76 -6c-59 0 -102 7 -130 20c-88 42 -150 93 -187 154c-26 44 -43 103 -48 176c0 6 -1 13 -1 19c0 54 15 111 45 170c29 57 65 106 110 148s96 85 153 127c-3 16 -8 46 -13 92c-4 43 -5 73 -5 89c0 117 16 172 69 257c34 54 64 82 89 82 c21 0 43 -30 69 -92s39 -115 41 -159v-15c0 -109 -21 -162 -67 -241c-13 -20 -63 -90 -98 -118c-13 -9 -25 -19 -37 -29l31 -181c8 1 18 2 28 2c58 0 102 -12 133 -35c59 -43 92 -104 98 -184c1 -7 1 -15 1 -22c0 -123 -87 -209 -181 -248c8 -57 17 -110 25 -162 c5 -31 6 -58 6 -80c0 -30 -5 -53 -14 -70c-35 -64 -88 -99 -158 -103c-5 0 -11 -1 -16 -1c-37 0 -72 10 -108 27c-50 24 -77 59 -80 105v11c0 29 7 55 20 76c18 28 45 42 79 44h6c49 0 93 -42 97 -87v-9c0 -51 -34 -86 -105 -106c17 -24 51 -36 102 -36c62 0 116 43 140 85 c9 16 13 41 13 74c0 20 -1 42 -5 67c-8 53 -18 106 -26 159zM461 939c-95 0 -135 -175 -135 -286c0 -24 2 -48 5 -71c50 39 92 82 127 128c40 53 60 100 60 140v8c-4 53 -22 81 -55 81h-2zM406 119l54 -326c73 25 110 78 110 161c0 7 0 15 -1 23c-7 95 -57 142 -151 142h-12 zM382 117c-72 -2 -128 -47 -128 -120v-7c2 -46 43 -99 75 -115c-3 -2 -7 -5 -10 -10c-70 33 -116 88 -123 172v11c0 68 44 126 88 159c23 17 49 29 78 36l-29 170c-21 -13 -52 -37 -92 -73c-50 -44 -86 -84 -109 -119c-45 -69 -67 -130 -67 -182v-13c5 -68 35 -127 93 -176 s125 -73 203 -73c25 0 50 3 75 9c-19 111 -36 221 -54 331z"/><path id="gs" transform="scale(1,-1)" d="M136 186v169h17v-164l44 14v-91l-44 -14v-165l44 12v-91l-44 -13v-155h-17v150l-76 -22v-155h-17v149l-43 -13v90l43 14v167l-43 -14v92l43 13v169h17v-163zM60 73v-167l76 22v168z"/><path id="gf" transform="scale(1,-1)" d="M20 110c32 16 54 27 93 27c26 0 35 -3 54 -13c13 -7 24 -20 27 -38l4 -25c0 -28 -16 -57 -45 -89c-23 -25 -39 -44 -65 -68l-88 -79v644h20v-359zM90 106c-32 0 -48 -10 -70 -29v-194c31 31 54 59 71 84c21 32 32 59 32 84c0 9 1 16 1 20c0 14 -3 21 -11 30l-8 3z"/></defs>
@@ -81,6 +89,7 @@ details p{padding-bottom:16px;color:var(--soft)}details li{margin-bottom:6px;col
 </main>
 <script src="transpose.js"></script>
 <script src="app.js"></script>
+<script src="lib.js"></script>
 <script async src="vendor/verovio.js" onload="engineLoaded()" onerror="engineFailed()"></script>
 </body>
 </html>
