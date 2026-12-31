@@ -63,6 +63,7 @@ async function list(){
 const toURL=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
 $('out').onclick=async()=>{ // 다른 기기로 옮기거나 보관할 파일 하나로 묶는다
   try{
+    if(INAPP)return note('이 앱 안에서는 파일을 저장할 수 없습니다. 크롬이나 사파리의 악보함에서 백업해 주세요.');
     const a=await all(),parts=['{"app":"transpose-library","v":1,"items":['];
     for(const[i,r]of a.entries())parts.push((i?',':'')+JSON.stringify({...r,pics:await Promise.all((r.pics||[]).map(toURL))}));
     parts.push(']}');const d=new Date(),z=n=>String(n).padStart(2,'0');
@@ -86,4 +87,5 @@ window.importShelf=async f=>{
 $('in').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importShelf(f)};
 window.newScore=()=>{cur=null;note('');document.querySelector('#shelf [aria-current]')?.removeAttribute('aria-current')};
 if(window.claude?.use)$('lib').hidden=true;else list().catch(e=>note(why(e)));
+unlink();
 }

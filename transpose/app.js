@@ -52,7 +52,7 @@ const PIC=/\.(pdf|jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i,HOME='https://tempo-
 let busy=false;
 async function open(list){
   if(busy)return;
-  say('');const fs=[...list],f=fs[0];
+  say('');if(location.hash)history.replaceState(history.state,'',location.pathname);const fs=[...list],f=fs[0];
   if(/\.json$/i.test(f.name))return importShelf(f);
   try{
     if(fs.some(x=>PIC.test(x.name)||x.type.startsWith('image/')))return await read(fs.filter(x=>PIC.test(x.name)||x.type.startsWith('image/')));
@@ -198,7 +198,48 @@ function draw(){
   },20);
 }
 
+// 네이버 앱처럼 앱 안에 든 브라우저는 인쇄와 파일 저장을 말없이 무시한다. 지금 악보를 주소에 담아 진짜 브라우저로 넘긴다.
+// 주소의 # 뒤는 서버로 보내지지 않으므로 악보가 밖으로 나가지 않는다.
+const UA=navigator.userAgent,DROID=/Android/i.test(UA),IOS=/iPhone|iPad|iPod/.test(UA)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1;
+const INAPP=/; ?wv\)|NAVER\(|KAKAOTALK|DaumApps|Instagram|FBA[NV]|\bLine\//i.test(UA)||IOS&&!/Safari\//.test(UA);
+const pipe=async(b,s)=>new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(s)).arrayBuffer());
+async function link(){
+  const o={n:file,x:new XMLSerializer().serializeToString(full),f:$('from').value,t:$('to').value,s:semis,g:target,p:$('part').value,z:$('size').value,o:[...odd]};
+  const b=await pipe(new TextEncoder().encode(JSON.stringify(o)),new CompressionStream('deflate-raw'));let s='';
+  for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));
+  return location.origin+location.pathname+'#s='+btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+async function unlink(){ // 넘겨받은 악보를 연다
+  const m=location.hash.match(/^#s=([\w-]+)$/);if(!m)return;
+  try{
+    const b=Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+    const o=JSON.parse(new TextDecoder().decode(await pipe(b,new DecompressionStream('deflate-raw')))),d=parse(o.x);
+    file=String(o.n||'악보');setPhotos([]);odd=new Set((o.o||[]).map(String));newScore();
+    for(const[k,v]of[['from',o.f],['to',o.t],['size',o.z]])if([...$(k).options].some(x=>x.value===v))$(k).value=v;
+    use(d);if(o.p&&[...$('part').options].some(x=>x.value===o.p)){$('part').value=o.p;pick(o.p)}
+    semis=+o.s||0;target=Number.isInteger(o.g)?o.g:null;refresh();
+    say(INAPP?'':'보던 악보를 그대로 가져왔습니다. "인쇄하기"나 "PDF로 저장"을 누르세요.');
+  }catch(e){console.error(e);say('넘겨받은 악보를 열지 못했습니다. 주소가 중간에 잘렸을 수 있습니다. 악보를 다시 올려 주세요.')}
+}
+async function away(what,sure=true){ // 다른 브라우저로 옮겨 가는 창
+  let u=HOME;try{u=await link();history.replaceState(history.state,'',u)}catch(e){console.error(e)}
+  const br=IOS?'사파리':'크롬',g=$('ago');
+  $('ah').textContent=sure?`이 앱 안에서는 ${what}할 수 없습니다`:'인쇄 창이 열리지 않았나요?';
+  $('ap').textContent=`${br}에서 열면 지금 악보 그대로 ${what}할 수 있습니다.`;
+  g.textContent=br+'에서 열기';g.hidden=!DROID&&!IOS;
+  g.href=IOS?'x-safari-'+u:u.replace(/^https?:/,'intent:')+`#Intent;scheme=${u.split(':')[0]};package=com.android.chrome;end`;
+  $('acp').textContent='주소 복사하기';$('as').textContent=`열리지 않으면 주소를 복사해서 ${br} 주소창에 붙여 넣으세요.`;
+  $('acp').onclick=async()=>{
+    let ok=false;
+    try{await navigator.clipboard.writeText(u);ok=true}catch{
+      const a=document.createElement('textarea');a.value=u;a.style.cssText='position:fixed;opacity:0';$('away').append(a);a.select();a.setSelectionRange(0,u.length);
+      try{ok=document.execCommand('copy')}catch{}a.remove()}
+    if(ok)$('acp').textContent='복사했습니다';
+    $('as').textContent=ok?`이제 ${br} 앱을 열고 주소창에 붙여 넣으세요. 주소가 길게 보여도 괜찮습니다.`:'복사하지 못했습니다. 앱의 메뉴에서 다른 브라우저로 열기를 골라 주세요.'};
+  if(!$('away').open)$('away').showModal();
+}
 async function save(name,blob){
+  if(INAPP)return away('저장');
   if(window.claude?.use){ // Claude 미리보기 화면에서는 전용 저장 기능을 쓴다
     const d=await claude.use('downloads');if(!d){say('이 화면에서는 파일을 저장할 수 없습니다.');return}
     try{await d.save({filename:name,data:blob})}catch(e){if(e?.code!=='declined')say('파일을 저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.')}
@@ -255,10 +296,15 @@ addEventListener('drop',e=>{e.preventDefault();depth=0;document.body.classList.r
 $('xml').onclick=()=>save(outName()+'.musicxml',new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n'+new XMLSerializer().serializeToString((view==='t'?out:src).documentElement)],{type:'application/vnd.recordare.musicxml+xml'}));
 $('pdf').onclick=async()=>{const b=$('pdf');b.disabled=true;b.textContent='PDF 만드는 중';try{await save(outName()+'.pdf',await makePdf())}catch{say('PDF를 만들지 못했습니다. 다시 눌러 주세요.')}b.disabled=false;b.textContent='PDF로 저장'};
 use(parse(example()));
+$('ax').onclick=()=>$('away').close();
 $('print').onclick=async()=>{ // 인쇄 창의 파일 이름이 곡 이름이 되도록 제목을 잠시 바꾼다
-  await Promise.all([...$('pages').children].map(i=>i.decode().catch(()=>{})));
-  const t=document.title;document.title=outName();let ok=false;const seen=()=>ok=true;addEventListener('beforeprint',seen);window.print();document.title=t;
-  setTimeout(()=>{removeEventListener('beforeprint',seen);if(!ok)say('이 앱 안에서는 인쇄 창이 열리지 않습니다. 크롬이나 삼성 인터넷, 사파리에서 아래 주소를 열면 인쇄할 수 있습니다.\n'+HOME)},1500);
+  if(INAPP)return away('인쇄');
+  await Promise.race([Promise.all([...$('pages').children].map(i=>i.decode().catch(()=>{}))),new Promise(r=>setTimeout(r,2500))]);
+  // 인쇄 창이 정말 열렸는지 살펴서, 아니면 다른 브라우저로 여는 길을 알려 준다
+  const t=document.title,on=DROID||IOS?['blur','visibilitychange']:['beforeprint'];let ok=false;const seen=()=>ok=true;
+  for(const e of on)addEventListener(e,seen,true);document.title=outName();
+  try{window.print()}catch{}
+  document.title=t;setTimeout(()=>{for(const e of on)removeEventListener(e,seen,true);if(!ok)away('인쇄',false)},2500);
 };
 if(window.claude?.use){ // Claude 미리보기 화면은 인쇄와 MusicXML 저장을 막는다
   $('xml').hidden=$('print').hidden=true;$('phow').hidden=false;document.body.classList.add('solo');
