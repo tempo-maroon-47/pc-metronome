@@ -118,6 +118,7 @@ main{display:flex;flex-direction:column;gap:clamp(6px,1.1svh,12px);padding:10px 
 <section id="help"><h2>도움말</h2>
 <details open><summary>인쇄하는 법</summary><p>악보 아래의 "인쇄하기"를 누르면 인쇄 창이 열립니다. 프린터를 고르면 A4 용지에 맞춰 나옵니다. 프린터가 없으면 "PDF로 저장"해서 나중에 인쇄하세요. 네이버 앱 안에서는 인쇄가 되지 않아, 지금 악보를 그대로 크롬이나 사파리에서 여는 버튼이 나옵니다.</p></details>
 <details><summary>사진을 잘 찍으려면</summary><ul><li>악보를 평평하게 펴고 바로 위에서 찍습니다.</li><li>밝은 곳에서, 손 그림자가 지지 않게 합니다.</li><li>한 쪽이 화면에 가득 차게, 오선이 또렷하게 나오도록 합니다.</li><li>여러 쪽은 한 장씩 이어서 찍거나 한꺼번에 고르고, 화살표로 순서를 맞춘 뒤 읽기를 누릅니다.</li></ul></details>
+<details><summary>맞게 읽었는지 보려면</summary><p>"올린 사진"과 "원본"을 번갈아 눌러 견주어 보세요. "원본"에서 빨간색으로 보이는 마디는 박자가 맞지 않아 잘못 읽었을 수 있습니다.</p></details>
 <details><summary>읽지 못하는 것</summary><p>가사, 코드 이름, 연습 번호(A, B), 셈여림표는 읽지 못합니다. 손으로 쓴 악보는 틀리기 쉽습니다. 틀린 음은 MusicXML로 저장해 무료 프로그램 MuseScore에서 고칠 수 있습니다.</p></details>
 <small>올린 악보와 저장한 악보는 이 브라우저 안에만 있고 다른 곳으로 보내지지 않습니다. <a href="omr/NOTICE.md">사용한 공개 소프트웨어</a></small></section>
 </div></div>
@@ -129,7 +130,7 @@ main{display:flex;flex-direction:column;gap:clamp(6px,1.1svh,12px);padding:10px 
 <button id="tgo" hidden></button><button id="tx">닫기</button></dialog>
 <dialog id="away" aria-labelledby="ah"><h2 id="ah"></h2><p id="ap"></p><a id="ago" class="btn"></a><button id="acp"></button><small id="as"></small><button id="ax">닫기</button></dialog>
 <script src="transpose.js"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 <script src="lib.js"></script>
 <script async src="vendor/verovio.js" onload="engineLoaded()" onerror="engineFailed()"></script>
 </body>
