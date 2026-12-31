@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>느리게 듣기</title>
+<meta name="description" content="연습할 곡을 음높이 그대로 천천히 들려주고, 어려운 부분만 반복해 줍니다. 설치 없이 무료로 씁니다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400&family=Gowun+Batang&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{--bg:#171110;--ink:#f1e8dc;--soft:#bfb0a1;--line:#57463d;--gold:#d8b981;--panel:#211917;--metal:linear-gradient(#ecd3a3,#c9a566);--head:'Gowun Batang','Batang','AppleMyungjo',serif;--num:'Cormorant Garamond','Times New Roman',serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:16px/1.5 'IBM Plex Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;word-break:keep-all;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100dvh;-webkit-text-size-adjust:100%}
+h1,h2{font-family:var(--head);font-weight:400;line-height:1.2;margin:0}h1{font-size:23px;flex:1}h2{font-size:20px}p{margin:0}svg{display:block}
+button,select,.btn,input[type=text]{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:3px;background:transparent;padding:0 14px;cursor:pointer;transition:border-color .2s,color .2s;white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+select{background:var(--panel)}option{background:#211917;color:#f1e8dc}button:active{opacity:.65}button:disabled{opacity:.4;cursor:default}
+@media(hover:hover){button:hover:enabled,.btn:hover{border-color:var(--gold);color:var(--gold)}}
+:focus-visible,#file:focus-visible+.btn{outline:2px solid var(--gold);outline-offset:3px}
+input[type=range]{appearance:none;width:100%;height:44px;margin:0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,var(--gold) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:24px;height:24px;margin-top:-11px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff3d9,#d8b981 45%,#8d6a3a);box-shadow:0 2px 6px #0009}
+input[type=range]::-moz-range-track{height:2px;background:var(--line)}input[type=range]::-moz-range-progress{height:2px;background:var(--gold)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff3d9,#d8b981 45%,#8d6a3a)}
+input[type=checkbox]{appearance:none;width:48px;height:28px;border-radius:14px;background:#0f0a09;border:1px solid #7d5a49;margin:0;position:relative;cursor:pointer;flex:none}
+input[type=checkbox]::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#bfb0a1;top:3px;left:3px;transition:transform .15s}
+input[type=checkbox]:checked{background:#8d6a3a;border-color:var(--gold)}input[type=checkbox]:checked::after{transform:translateX(20px);background:#fff3d9}
+header{display:flex;align-items:center;gap:6px;padding:7px 12px 7px 18px;border-bottom:1px solid #3a2b25}
+header #openLib{border:0;padding:0 10px}#file{position:absolute;opacity:0;width:1px;height:1px}
+.btn{display:grid;place-items:center;border-color:var(--gold);color:var(--gold);font-family:var(--head);font-size:18px}
+#deck{background:radial-gradient(ellipse 90% 90% at 40% 40%,#74402f,#4a241b 48%,#1c0e0c);display:grid;grid-template:auto minmax(0,1fr) auto/minmax(80px,28%) minmax(0,1fr);gap:8px 16px;padding:12px 16px 10px;min-height:0;position:relative}
+#disc{width:100%;max-height:100%;aspect-ratio:1;align-self:center;filter:drop-shadow(0 8px 14px #0009)}
+#info{align-self:center;display:grid;gap:3px}#name{font:400 clamp(20px,5.6vw,34px)/1.25 var(--head);color:#f6e6c8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#time{color:#dccbb9;font:400 24px/1.1 var(--num);font-variant-numeric:lining-nums tabular-nums}#stat{color:#dccbb9;font-size:14px;min-height:21px}
+#wave,#all{width:100%;display:block;touch-action:none;cursor:pointer;grid-column:1/-1}#wave{height:100%;min-height:60px}#all{height:26px}
+#ctl{padding:10px 16px 4px;display:grid;gap:8px}
+#ab{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#ab button{padding:0 4px}
+[aria-pressed=true]{background:var(--metal);border-color:#ecd3a3;color:#1d120c}
+@media(hover:hover){button[aria-pressed=true]:hover:enabled{color:#1d120c}}
+.speed{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center}
+.round{width:48px;height:48px;border-radius:50%;padding:0;font-size:24px;border-color:#8d6a3a;color:#edd3a2}
+#pct{font:400 72px/.8 var(--num);font-variant-numeric:lining-nums tabular-nums;color:var(--gold);padding-top:6px}#pct small{font-size:30px}
+#rate{grid-column:1/-1}#chips{display:none}
+.pitch{display:flex;align-items:center;gap:8px}.pitch span{flex:1}.pitch b{font-weight:400;color:var(--gold)}.pitch button{width:48px;padding:0;font-size:20px}
+#more{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+nav{display:grid;grid-template-columns:1fr 1fr 76px 1fr 1fr;align-items:center;justify-items:center;padding:8px 12px max(10px,env(safe-area-inset-bottom,0px));background:#0f0a09;border-top:1px solid var(--line);margin-top:8px}
+nav button{border:0;display:grid;justify-items:center;align-content:center;gap:2px;font-size:13px;color:var(--soft);padding:0;min-height:50px;width:100%}
+nav [aria-pressed=true]{background:none;color:var(--gold)}
+#play{width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 36% 26%,#fbe9c4,#d8b981 48%,#a57c42);color:#1d120c;box-shadow:0 0 0 4px #0f0a09,0 0 0 5px var(--gold),0 6px 16px #000a}#play:hover{color:#1d120c}
+#play .b,.on #play .a{display:none}.on #play .b{display:block}
+.pane{display:none}.pane h2{padding-bottom:9px;border-bottom:1px solid var(--line);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.pane.show{display:block;position:fixed;z-index:5;left:0;right:0;bottom:0;max-height:82dvh;overflow-y:auto;background:var(--panel);border-top:1px solid var(--gold);padding:14px 18px max(20px,env(safe-area-inset-bottom,0px));box-shadow:0 -12px 40px #000a}
+.pane h2 button{border:0;padding:0 4px;color:var(--gold);font:400 16px 'IBM Plex Sans KR',sans-serif}
+.f{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;border-bottom:1px solid #3a2b25}.f>span:last-child{display:flex;gap:6px;align-items:center}.f button{padding:0 11px}.f select{max-width:220px}.f input[type=range]{width:130px}
+.hint{font-size:14px;color:var(--soft);margin:8px 0}
+#loops,#songs{list-style:none;margin:0;padding:0}#loops li,#songs li{display:flex;border-bottom:1px solid #3a2b25}#loops button,#songs button{border:0;color:var(--soft);padding:6px 8px}#loops .o,#songs .o{flex:1;text-align:start;color:var(--ink);padding-left:0;overflow:hidden;text-overflow:ellipsis}#songs small{display:block;color:var(--soft);font-size:13px}
+.wide{width:100%}
+dialog{border:1px solid var(--gold);border-radius:3px;background:var(--panel);color:var(--ink);padding:20px;width:min(440px,calc(100vw - 28px));max-height:84dvh;box-shadow:0 24px 60px #000c}dialog::backdrop{background:#0f0a09b8}dialog .wide{margin-top:12px}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#f1e8dc;color:#1d120c;border-radius:3px;box-shadow:0 8px 24px #0009;padding:11px 16px;z-index:30;width:max-content;max-width:calc(100vw - 32px);font-size:15px}
+.over::after{content:"여기에 놓으세요";position:fixed;inset:0;z-index:40;background:#0f0a09d0;color:var(--gold);display:grid;place-items:center;font:32px var(--head)}
+#keys{display:none}
+@media(max-width:899px) and (max-height:700px){header{padding-block:3px}#deck{padding-block:8px 6px;gap:5px 14px;grid-template-columns:68px minmax(0,1fr)}#ctl{gap:4px;padding-top:7px}#pct{font-size:58px}#rate{height:36px}nav{margin-top:4px;padding-top:5px}#play{width:64px;height:64px}#name{-webkit-line-clamp:1;font-size:20px}}
+@media(max-width:899px) and (max-height:600px){#disc{display:none}#info{grid-column:1/-1;grid-template-columns:1fr auto;align-items:center}#stat{display:none}}
+@media(min-width:600px) and (max-width:899px){#ctl{padding-inline:max(16px,calc((100vw - 640px)/2))}nav{padding-inline:max(12px,calc((100vw - 560px)/2))}}
+@media(min-width:900px){
+ body{grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr) minmax(0,1fr)}
+ header,#deck,nav{grid-column:1/-1}header{padding-inline:28px 24px}
+ #deck{grid-template:auto minmax(0,1fr) 34px/clamp(210px,26vw,400px) minmax(0,1fr);padding:22px 32px 18px 28px;gap:10px 36px}
+ #disc{grid-row:1/-1;height:100%;width:100%}#info{grid-template-columns:minmax(0,1fr) auto;align-items:end}#name{font-size:32px}#time{font-size:34px}#stat{grid-column:1/-1}#wave,#all{grid-column:2}#all{height:34px}
+ #ctl,#side{padding:16px 28px 10px}#ctl{align-content:center;gap:10px;grid-column:1}#side{grid-column:2;grid-row:3;display:grid;grid-template-columns:1fr 1fr;gap:24px;border-left:1px solid #3a2b25;padding-left:24px;height:clamp(286px,41vh,350px)}
+ #pct{font-size:88px}#chips{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;grid-column:1/-1}#chips button{padding:0;min-height:38px}#more,.pane h2 button{display:none!important}
+ .pane{display:block;overflow-y:auto;scrollbar-color:#57463d transparent}.pane h2{padding-bottom:6px;margin-bottom:2px}.f{min-height:44px}.f button,.f select{min-height:36px}.f input[type=range]{height:36px}.pane .hint{margin:6px 0;font-size:13px}
+ nav{grid-template-columns:1fr 90px 90px 76px 90px 90px 1fr;margin:0;padding-block:9px}nav button:first-child{grid-column:2}#keys{display:block;grid-column:7;color:var(--soft);font-size:13px;justify-self:end;text-align:right}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>느리게 듣기</h1><button id="openLib">내 곡</button><input type="file" id="file" accept="audio/*,video/mp4,.mp3,.m4a,.wav,.aac,.ogg,.flac"><label class="btn" for="file">곡 고르기</label></header>
+<section id="deck" aria-label="재생 위치">
+  <svg id="disc" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="g1"><stop offset="0" stop-color="#2a211e"/><stop offset=".7" stop-color="#120d0b"/><stop offset="1" stop-color="#070504"/></radialGradient><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe9c4"/><stop offset=".5" stop-color="#d8b981"/><stop offset="1" stop-color="#94703c"/></linearGradient></defs>
+    <circle cx="100" cy="100" r="98" fill="url(#g1)"/><g id="rings" fill="none" stroke="#4a3b34" stroke-width=".7"></g>
+    <path d="M100 100 38 24A98 98 0 0 1 74 5.500Z" fill="#fff" opacity=".07"/><path d="M100 100 162 176A98 98 0 0 1 126 194.500Z" fill="#fff" opacity=".07"/>
+    <g id="spin"><circle cx="100" cy="100" r="35" fill="url(#g2)"/><circle cx="100" cy="100" r="31" fill="none" stroke="#7d5a2e" stroke-width=".8"/><path d="M97 113V84l15-4v27" fill="none" stroke="#3a2116" stroke-width="2.600" stroke-linejoin="round"/><ellipse cx="92.500" cy="113.500" rx="5" ry="3.700" fill="#3a2116" transform="rotate(-18 92.500 113.500)"/><ellipse cx="107.500" cy="107.500" rx="5" ry="3.700" fill="#3a2116" transform="rotate(-18 107.500 107.500)"/></g>
+    <circle cx="100" cy="100" r="2.600" fill="#1c0e0c"/>
+    <g id="arm"><path d="M186 18 150 92l-12 14" fill="none" stroke="#0006" stroke-width="7" transform="translate(3 4)"/><path d="M186 18 150 92l-12 14" fill="none" stroke="url(#g2)" stroke-width="4.500" stroke-linejoin="round"/><path d="m143 98 7 6-11 13-7-6Z" fill="#d8b981"/></g><circle cx="186" cy="18" r="11" fill="url(#g2)"/><circle cx="186" cy="18" r="5" fill="#5c4121"/></svg>
+  <div id="info"><p id="name"></p><p id="time"></p><p id="stat" role="status"></p></div>
+  <canvas id="wave" role="img" aria-label="소리 모양. 누르거나 끌면 그 자리로 갑니다"></canvas>
+  <canvas id="all" role="slider" tabindex="0" aria-label="곡 전체에서의 위치" aria-valuemin="0"></canvas>
+</section>
+<section id="ctl" aria-label="속도와 음높이">
+  <div id="ab"><button id="setA">여기부터</button><button id="setB">여기까지</button><button id="clear">구간 해제</button></div>
+  <div class="speed"><button class="round" id="slower" aria-label="5퍼센트 느리게">−</button><div id="pct" aria-live="off"></div><button class="round" id="faster" aria-label="5퍼센트 빠르게">+</button><input type="range" id="rate" min="25" max="150" step="1" aria-label="속도"><div id="chips"></div></div>
+  <div class="pitch"><span>음높이 <b id="semiName"></b></span><button id="flat" aria-label="반음 내리기">♭</button><button id="sharp" aria-label="반음 올리기">♯</button></div>
+  <div id="more"><button data-p="pLoop">구간 다듬기·저장</button><button data-p="pHelp">연습 도우미</button></div>
+</section>
+<div id="side">
+  <section class="pane" id="pLoop"><h2>반복 구간<button data-x>닫기</button></h2>
+    <div class="f"><span>시작 <span id="tA"></span></span><span><button data-n="a-">−0.1초</button><button data-n="a+">+0.1초</button></span></div>
+    <div class="f"><span>끝 <span id="tB"></span></span><span><button data-n="b-">−0.1초</button><button data-n="b+">+0.1초</button></span></div>
+    <p><button id="keep" class="wide" style="margin-top:8px">이 구간 저장</button></p><ul id="loops"></ul></section>
+  <section class="pane" id="pHelp"><h2>연습 도우미<button data-x>닫기</button></h2>
+    <div class="f"><label for="inst">불 악기</label><span><select id="inst"><option value="">직접 정함</option><option value="0">피아노·플루트</option><option value="-2">B♭ 클라리넷·트럼펫·테너</option><option value="-3">A 클라리넷</option><option value="3">E♭ 알토·바리톤</option><option value="5">F 호른</option></select></span></div>
+    <div class="f"><label for="cent">미세 조율 <span id="centV"></span></label><span><input type="range" id="cent" min="-50" max="50" step="1"></span></div>
+    <div class="f"><label for="gap">반복 사이 쉬기</label><span><select id="gap"><option value="0">없음</option><option value="1">1초</option><option value="2">2초</option><option value="3">3초</option><option value="5">5초</option></select></span></div>
+    <div class="f"><label for="ramp">점점 빠르게</label><span><input type="checkbox" id="ramp"></span></div>
+    <div class="f" id="rampF"><span><select id="every" aria-label="몇 번마다"><option value="1">1번마다</option><option value="2">2번마다</option><option value="3">3번마다</option><option value="5">5번마다</option></select></span><span><select id="step" aria-label="얼마나 빠르게"><option value="2">2%씩</option><option value="5">5%씩</option><option value="10">10%씩</option></select><select id="top" aria-label="어디까지"><option value="80">80%까지</option><option value="90">90%까지</option><option value="100">100%까지</option><option value="110">110%까지</option><option value="120">120%까지</option></select></span></div>
+    <div class="f"><label for="vol">음량</label><span><input type="range" id="vol" min="0" max="150" step="5"></span></div>
+    <p class="hint">악기를 고르면 피아노·노래용(C) 악보를 그대로 불어도 곡과 음이 맞습니다.</p></section>
+</div>
+<nav>
+  <button id="home"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5h2.400v14H5zM19 5.800v12.400a.8.8 0 0 1-1.300.6L9.600 12.600a.8.8 0 0 1 0-1.200l8.100-6.200a.8.8 0 0 1 1.300.6Z"/></svg><span id="homeT">처음</span></button>
+  <button id="back" aria-label="5초 앞으로 되감기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4 4 8l4 4M4 8h9.500a6 6 0 0 1 0 12H9"/></svg>−5초</button>
+  <button id="play" aria-label="듣기"><svg class="a" width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.600v14.800a1 1 0 0 0 1.500.8l12-7.400a1 1 0 0 0 0-1.700l-12-7.400A1 1 0 0 0 7 4.600Z"/></svg><svg class="b" width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.200" height="14" rx="1"/><rect x="13.800" y="5" width="4.200" height="14" rx="1"/></svg></button>
+  <button id="fwd" aria-label="5초 건너뛰기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 4 4 4-4 4M20 8h-9.500a6 6 0 0 0 0 12H15"/></svg>+5초</button>
+  <button id="loop"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg>반복</button>
+  <p id="keys">스페이스 듣기, ↑↓ 속도, ←→ 5초<br>A 여기부터, B 여기까지, L 반복</p>
+</nav>
+<dialog id="lib" aria-labelledby="lh"><h2 id="lh">내 곡</h2><p class="hint">곡과 연습 설정은 이 기기의 브라우저에만 저장됩니다.</p><ul id="songs"></ul><button class="wide" id="demo">예시 곡 (아리랑) 듣기</button><button class="wide" id="shut">닫기</button></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="app.js?v=1"></script>
+</body>
+</html>

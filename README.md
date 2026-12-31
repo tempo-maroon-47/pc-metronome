@@ -11,3 +11,11 @@
 ## 악보 조옮김
 
 `transpose/` 폴더에 있습니다. 악보 사진, PDF, MusicXML을 올리면 음표를 읽어 다른 조나 악기에 맞게 옮겨 인쇄하거나 PDF로 저장합니다. 악보는 브라우저 안에서만 처리됩니다. 사용한 공개 소프트웨어는 `transpose/omr/NOTICE.md`에 있습니다.
+
+## 흥얼악보
+
+`heungeol/` 폴더에 있습니다. 허밍이나 노래를 악보로 바꾸고 피아노 반주를 붙입니다.
+
+## 느리게 듣기
+
+`slow/` 폴더에 있습니다. 음높이를 지키며 곡을 천천히 들려주고 어려운 부분을 반복합니다. 올린 곡은 사용하는 브라우저에만 저장됩니다. 속도 계산에 [Signalsmith Stretch](https://signalsmith-audio.co.uk/code/stretch/)(MIT)를 씁니다. `slow/LICENSE-stretch.txt`를 참고하세요.
