@@ -224,10 +224,16 @@ function frame(my){
   requestAnimationFrame(()=>frame(my));
 }
 async function awake(){try{if(on&&!lock&&!document.hidden){const l=await navigator.wakeLock.request('screen');if(!on)return l.release();lock=l;l.onrelease=()=>{if(lock===l)lock=null}}}catch{}} // 재생 중에는 휴대폰 화면이 꺼지지 않게 한다
-document.addEventListener('visibilitychange',awake);
+// 안 보이는 곳에서 혼자 울리지 않게 한다. 새로 열거나 시작한 메트로놈이 있으면 먼저 켜 둔 것은 멈추고,
+// 휴대폰에서는 다른 화면으로 넘어가도 멈춘다. PC에서는 다른 탭의 악보를 보며 쓸 수 있게 계속 친다.
+const quiet=()=>{if(on)toggle()},phone=matchMedia('(hover:none) and (pointer:coarse)');
+let others;try{others=new BroadcastChannel(KEY);others.onmessage=quiet}catch{}
+const alone=()=>others?.postMessage(0);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&phone.matches)quiet();else awake()});
+addEventListener('pagehide',quiet);alone();
 async function toggle(){
   if(on){on=go=false;lock?.release();lock=null;run++;if(live){bus.gain.value=0;bus.disconnect()}live=false;$('msg').textContent='';$('play').textContent='시작';$('rod').removeAttribute('transform');for(const b of $('beats').children)b.classList.remove('on');store();drawLog();return}
-  on=true;const my=++run;$('play').textContent='정지';awake();
+  on=true;const my=++run;$('play').textContent='정지';awake();alone();
   await Promise.race([wake(my),wait(250)]); // 보통은 이 안에 소리가 준비되어 첫 박부터 들린다
   if(my!==run)return;
   pos=bar=0;q=[];cur=null;next=T()+.08;last=saved=performance.now();go=true;pump();frame(my);
