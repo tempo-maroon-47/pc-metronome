@@ -51,7 +51,7 @@ small{font-size:14px;color:var(--soft)}
 #today{font-size:40px;color:var(--gold)}
 kbd{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:0 7px}
 @media(max-width:900px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}#low>div{grid-template-columns:minmax(0,1fr)}}
-#tabs,#shut{display:none}button{touch-action:manipulation}
+#lagl{display:grid;grid-template-columns:1fr auto;margin-top:12px}#lagl input{grid-column:1/-1}#lagv{color:var(--gold)}#tabs,#shut{display:none}button{touch-action:manipulation}
 @media(hover:none){#keys{display:none}}
 @media(max-width:640px),(max-height:500px){
 main{min-height:calc(100svh - 52px);gap:clamp(6px,1.3svh,14px) 12px;padding:10px 16px 12px;background:radial-gradient(ellipse 330px 330px at 24% 130px,#5e3226,#2c1712 62%,var(--bg))}
@@ -115,7 +115,7 @@ h1{grid-area:h;font-size:20px;align-self:end;color:var(--soft)}.tempo{grid-area:
 <p id="msg" role="status"></p>
 </div>
 </main>
-<nav id="tabs"><button aria-expanded="false">점점 빠르게</button><button aria-expanded="false">내 곡</button><button aria-expanded="false">연습 기록</button></nav>
+<nav id="tabs"><button aria-expanded="false">점점 빠르게</button><button aria-expanded="false">내 곡</button><button aria-expanded="false">기록·맞추기</button></nav>
 <div id="low"><div>
 <button id="shut">닫기</button>
 <section><h2>점점 빠르게 연습</h2>
@@ -126,19 +126,20 @@ h1{grid-area:h;font-size:20px;align-self:end;color:var(--soft)}.tempo{grid-area:
 <section><h2>내 곡 설정</h2>
 <form class="row" id="save" style="flex-wrap:nowrap"><input id="name" maxlength="40" placeholder="곡 이름" aria-label="곡 이름" style="flex:1"><button>저장</button></form>
 <p id="none">지금의 빠르기와 박자를 곡 이름으로 저장해 두고 한 번에 불러오세요.</p><ul id="list"></ul><button id="undo" hidden>삭제 취소</button></section>
-<section><h2>오늘 연습</h2><p class="num" id="today"></p><div id="week"></div><small>재생한 시간만 셉니다. 곡 설정과 기록은 이 브라우저에만 저장됩니다. 버전 6</small></section>
+<section><h2>오늘 연습</h2><p class="num" id="today"></p><div id="week"></div><small>재생한 시간만 셉니다. 곡 설정과 기록은 이 브라우저에만 저장됩니다. 버전 7</small>
+<label id="lagl">소리와 추 맞추기 <output id="lagv"></output><input type="range" id="lag" min="-150" max="400" step="10"></label><small>추가 소리보다 빠르면 오른쪽으로, 늦으면 왼쪽으로 옮기세요. 블루투스 이어폰을 쓸 때 필요할 수 있습니다.</small></section>
 </div></div>
 <script>
 {
 const $=i=>document.getElementById(i),KEY='pc-metronome-1';
-const S={bpm:100,acc:[2,1,1,1],sub:1,snd:'wood',vol:70,tr:false,every:4,step:5,goal:140,songs:[],log:{}};
+const S={bpm:100,acc:[2,1,1,1],sub:1,snd:'wood',vol:70,tr:false,every:4,step:5,goal:140,lag:0,songs:[],log:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch{}
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{$('msg').textContent='이 브라우저에서는 설정이 저장되지 않습니다.'}};
 const lim=(v,a,b)=>Math.min(b,Math.max(a,Math.round(v)||a));
 const M=[['라르고',50],['아다지오',70],['안단테',88],['모데라토',112],['알레그로',132],['프레스토',180]];
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 
-let ctx,bus,on=false,go=false,live=false,shift=0,run=0,seen=0,seenAt=0,off=0,goal=0,low=0,lowAt=0,lock=null,next=0,pos=0,bar=0,q=[],cur=null,flip=1,taps=[],gone=null,last=0,saved=0;
+let ctx,bus,on=false,go=false,live=false,shift=0,run=0,seen=0,seenAt=0,off=0,goal=0,low=0,lowAt=0,late=0,lock=null,next=0,pos=0,bar=0,q=[],cur=null,flip=1,taps=[],gone=null,last=0,saved=0;
 
 const spot=b=>390-(300-b)/280*310; // 빠르기에 맞는 추의 높이
 const fill=e=>e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%');
@@ -152,7 +153,8 @@ function drawBeats(){
   $('beats').innerHTML=S.acc.map((l,i)=>`<button class="l${l}" data-i="${i}" aria-label="${i+1}박 ${['쉼','보통','강하게'][l]}"><i></i><span>${i+1}</span></button>`).join('');
   $('num').value=S.acc.length;
 }
-function drawAll(){drawBpm();drawBeats();for(const k of['sub','snd','vol','every','step','goal'])$(k).value=S[k];$('tr').checked=S.tr;fill($('vol'))}
+function drawAll(){drawBpm();drawBeats();for(const k of['sub','snd','vol','every','step','goal'])$(k).value=S[k];$('tr').checked=S.tr;fill($('vol'));drawLag()}
+function drawLag(){$('lag').value=S.lag;$('lagv').textContent=S.lag?(S.lag>0?'+':'')+S.lag/1000+'초':'자동';fill($('lag'))}
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),sec=()=>performance.now()/1000;
 // 추와 박자는 이 시계를 따른다. 소리 장치가 깨어나기 전에는 컴퓨터 시계로 먼저 움직이고, 깨어나면 소리 시계로 이어 간다.
@@ -163,18 +165,26 @@ function sync(){
   if(c>seen){seen=c;seenAt=n;low=Math.min(low,n-c);goal=Math.min(goal,low)}
   if(n-lowAt>1.5){if(low<1/0)goal=low;low=1/0;lowAt=n}
   off=Math.abs(goal-off)>.25?goal:off+(goal-off)*.04;
+  const l=delay();late+=(l-late)*(Math.abs(l-late)>.1?.1:.03);
 }
+// 소리가 장치를 거쳐 실제로 들리기까지 걸리는 시간. 추와 박 표시는 이만큼 늦춰 귀에 들리는 때에 맞춘다.
+function delay(){
+  let a=ctx.outputLatency||ctx.baseLatency||0;
+  try{const s=ctx.getOutputTimestamp();if(s.contextTime>0&&s.performanceTime>0)a=Math.max(a,sec()-off-(s.contextTime+sec()-s.performanceTime/1000))}catch{}
+  return a>0&&a<.7?a:a>=.7?late:0;
+}
+const seenT=()=>live?T()-late-S.lag/1000:T();
 async function wake(my){
   live=false;const c=ctx&&ctx.state!=='closed'?[ctx]:[],from=c.map(x=>x.currentTime),t0=sec();
   while(on&&run===my){
     // 늦게 깨어나는 장치는 기다려 주면서, 아예 멈춘 경우를 대비해 1.2초마다 하나씩 셋까지 더 열어 본다
-    if(c.length<3&&sec()-t0>=c.length*1.2)try{c.push(new AudioContext());from.push(0)}catch{}
+    if(c.length<3&&sec()-t0>=c.length*1.2)try{c.push(new AudioContext(phone?{latencyHint:.1}:{}));from.push(0)}catch{}
     for(const x of c)if(x.state!=='running')x.resume().catch(()=>{});
     const k=c.findIndex((x,i)=>x.currentTime>from[i]);
     if(k>=0){
       ctx=c[k];for(const x of c)if(x!==ctx)x.close().catch(()=>{});
       bus=ctx.createGain();bus.gain.value=(S.vol/100)**2;bus.connect(ctx.destination);
-      shift=off=goal=low=sec()-ctx.currentTime;seen=ctx.currentTime;seenAt=lowAt=sec();live=true;$('msg').textContent='';return;
+      shift=off=goal=low=sec()-ctx.currentTime;seen=ctx.currentTime;seenAt=lowAt=sec();late=delay();live=true;$('msg').textContent='';return;
     }
     if(sec()-t0>4)$('msg').textContent='소리 장치가 응답하지 않아 소리 없이 움직이고 있습니다. 스피커나 이어폰 연결을 확인해 주세요. 연결되면 소리가 저절로 나옵니다.';
     await wait(15);
@@ -196,13 +206,13 @@ function pump(){
   if(!on||!go)return;
   if(live){sync();if(sec()-seenAt>1.5)wake(run)} // 치는 도중 소리 장치가 멈추면 다시 깨운다
   const now=T();
-  if(next<now-.05)next=now+.05;
-  while(next<now+.2){
+  if(next<now-5)next=now+.05;
+  while(next<now+(phone?.35:.2)){ // 기기가 잠깐 바빠 놓친 박은 소리만 건너뛰고, 원래 박자의 자리는 그대로 지킨다
     const n=S.acc.length;
     if(pos>=n*S.sub){pos=0;bar++;
       if(S.tr&&bar%S.every===0&&S.bpm!==S.goal){const d=S.goal-S.bpm;setBpm(S.bpm+Math.sign(d)*Math.min(Math.abs(d),S.step))}}
     const beat=Math.floor(pos/S.sub),main=pos%S.sub===0,l=S.acc[beat];
-    if(l)hit(next,main?l+1:1);
+    if(l&&next>now-.01)hit(next,main?l+1:1);
     if(main){q.push({t:next,beat,len:60/S.bpm});if(q.length>40)q.shift()}
     next+=60/S.bpm/S.sub;pos++;
   }
@@ -230,9 +240,9 @@ try{ // 다른 탭을 보고 있어도 박자가 끊기지 않도록 워커에�
 function frame(my){
   if(!on||my!==run)return;
   blank=0;pump();
-  const now=T();
+  const now=seenT();
   while(q.length&&q[0].t<=now){cur=q.shift();flip=-flip;for(const b of $('beats').children)b.classList.toggle('on',+b.dataset.i===cur.beat)}
-  if(cur&&!calm.matches)$('rod').setAttribute('transform',`rotate(${flip*19*Math.sin(Math.PI*Math.min(1,(now-cur.t)/cur.len))} 200 462)`);
+  if(cur&&!calm.matches)$('rod').setAttribute('transform',`rotate(${flip*19*Math.sin(Math.PI*Math.min(1,Math.max(0,now-cur.t)/cur.len))} 200 462)`);
   requestAnimationFrame(()=>frame(my));
 }
 async function awake(){try{if(on&&!lock&&!document.hidden){const l=await navigator.wakeLock.request('screen');if(!on)return l.release();lock=l;l.onrelease=()=>{if(lock===l)lock=null}}}catch{}} // 재생 중에는 휴대폰 화면이 꺼지지 않게 한다
@@ -287,8 +297,9 @@ document.addEventListener('click',e=>{
 });
 $('play').onclick=toggle;$('tap').onclick=tap;
 $('slide').oninput=e=>setBpm(e.target.value);
-for(const k of['slide','vol'])$(k).addEventListener('pointerup',e=>e.target.blur());
+for(const k of['slide','vol','lag'])$(k).addEventListener('pointerup',e=>e.target.blur());
 $('vol').oninput=e=>{S.vol=+e.target.value;fill(e.target);if(live)bus.gain.value=(S.vol/100)**2;store()};
+$('lag').oninput=e=>{S.lag=+e.target.value;drawLag();store()};
 $('num').onchange=e=>{const n=+e.target.value;S.acc=Array.from({length:n},(_,i)=>S.acc[i]??1);pos=0;store();drawBeats();e.target.blur()};
 $('sub').onchange=e=>{pos=Math.floor(pos/S.sub)*+e.target.value;S.sub=+e.target.value;store();e.target.blur()};
 $('snd').onchange=e=>{S.snd=e.target.value;store();e.target.blur()};
