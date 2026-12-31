@@ -55,22 +55,48 @@ async function open(list){
   say('');if(location.hash)history.replaceState(history.state,'',location.pathname);const fs=[...list],f=fs[0];
   if(/\.json$/i.test(f.name))return importShelf(f);
   try{
-    if(fs.some(x=>PIC.test(x.name)||x.type.startsWith('image/')))return await read(fs.filter(x=>PIC.test(x.name)||x.type.startsWith('image/')));
+    if(fs.some(x=>PIC.test(x.name)||x.type.startsWith('image/')))return await add(fs.filter(x=>PIC.test(x.name)||x.type.startsWith('image/')));
     if(/\.(mscz|mscx|sib|musx|mus)$/i.test(f.name))throw Error('이 파일은 악보 프로그램 전용입니다. 그 프로그램에서 PDF나 MusicXML로 내보낸 뒤 올려 주세요.');
     if(/\.midi?$/i.test(f.name))throw Error('MIDI 파일은 읽지 못합니다. MuseScore에서 열어 MusicXML로 내보내 주세요.');
     let b=new Uint8Array(await f.arrayBuffer());
     if(b[0]===0x50&&b[1]===0x4B)b=await unzip(b);
     const d=parse(decode(b));
-    file=f.name.replace(/\.[^.]+$/,'');setPhotos([]);newScore();use(d);
-  }catch(e){say(e.message)}
+    file=f.name.replace(/\.[^.]+$/,'');setPhotos([]);newScore();use(d);$('tray').close();
+  }catch(e){if($('tray').open)$('te').textContent=e.message;else say(e.message)}
+}
+// 올릴 사진을 모아 두는 곳. 찍은 것과 고른 것을 섞어 순서를 맞춘 뒤 한꺼번에 읽는다.
+let tray=[];const TOUCH=matchMedia('(any-pointer:coarse)').matches;
+async function thumb(f){
+  if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){const e=document.createElement('span');e.className='doc';e.textContent='PDF '+f.name.replace(/\.pdf$/i,'').slice(0,24);return e}
+  try{const b=await createImageBitmap(f,{imageOrientation:'from-image'}),k=Math.min(1,300/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k)||1;c.height=Math.round(b.height*k)||1;c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();return c}
+  catch{const e=document.createElement('span');e.className='doc bad';e.textContent='열 수 없는 사진';return e}
+}
+async function add(fs){
+  const l=[...fs].sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true})),room=20-tray.length;
+  $('te').textContent=l.length>room?'한 번에 20장까지 올릴 수 있습니다.':'';
+  if(!$('tray').open)$('tray').showModal();
+  for(const f of l.slice(0,room)){
+    const el=await thumb(f);if(el.classList.contains('bad')){$('te').textContent=`"${f.name}"은 열 수 없는 형식입니다. JPG나 PNG로 바꿔서 올려 주세요.`;continue}
+    tray.push({f,el});drawTray();
+  }
+  $('tl').scrollTop=1e6;
+}
+function drawTray(){
+  const n=tray.length,go=(i,d)=>{const[x]=tray.splice(i,1);if(d)tray.splice(i+d,0,x);drawTray()};
+  $('tl').replaceChildren(...tray.map((x,i)=>{
+    const li=document.createElement('li'),b=document.createElement('b'),d=document.createElement('div');b.textContent=i+1;
+    for(const[s,name,fn,off]of[['◀','앞으로',()=>go(i,-1),!i],['✕','빼기',()=>go(i,0),false],['▶','뒤로',()=>go(i,1),i===n-1]]){const k=document.createElement('button');k.textContent=s;k.setAttribute('aria-label',`${i+1}번째 악보 ${name}`);k.disabled=off;k.onclick=fn;d.append(k)}
+    li.append(x.el,b,d);return li}));
+  $('ts').textContent=n?`${n}장을 골랐습니다. 순서가 맞는지 보고, 더 있으면 이어서 넣으세요.`:TOUCH?'여러 장이면 한 장씩 이어서 찍거나, 찍어 둔 사진과 PDF를 한꺼번에 고르세요.':'사진과 PDF는 여러 개를 한꺼번에 고를 수 있습니다.';
+  $('cl').textContent=n?'이어서 찍기':'사진 찍기';$('fl').textContent=n?'더 고르기':'사진·파일 고르기';
+  $('tgo').hidden=!n;$('tgo').textContent=n>1?`${n}장 한꺼번에 읽기`:'읽기 시작';
 }
 async function read(fs){ // 사진과 PDF에서 음표를 읽는다
   if(window.claude?.use)throw Error('이 미리보기 화면에서는 사진과 PDF를 읽을 수 없습니다. 이 주소에서 열어 주세요.\n'+HOME);
-  fs.sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));
   busy=true;const t0=Date.now(),slow=!window.crossOriginIsolated;let lock=null;navigator.wakeLock?.request('screen').then(l=>busy?lock=l:l.release()).catch(()=>{}); // 읽는 동안 휴대폰 화면이 꺼지지 않게
   let what='준비하는 중',pct=0;
   const show=()=>{const n=Math.floor(pct);$('bn').textContent=n+'%';$('bar2').style.width=pct+'%';$('meter').setAttribute('aria-valuenow',n);$('bt').textContent=what;$('bs').textContent=`${Math.floor((Date.now()-t0)/1000)}초 지남. ${what.startsWith('처음')?'와이파이에서 하는 것이 좋습니다(약 150MB). 다음부터는 바로 읽습니다.':slow?'한 쪽에 몇 분 걸릴 수 있습니다. 이 화면을 켜 둔 채 기다려 주세요.':'한 쪽에 1분 안팎 걸립니다.'}`};
-  $('busy').hidden=false;$('pages').hidden=true;sheet(-1);$('big').hidden=$('pg').hidden=true;$('file').disabled=true;show();const tm=setInterval(show,1000);
+  $('busy').hidden=false;$('pages').hidden=true;sheet(-1);$('big').hidden=$('pg').hidden=true;$('drop').disabled=true;show();const tm=setInterval(show,1000);
   try{
     const R=await import('./omr/reader.js'),{xml,pages:shots,lost,skipped}=await R.readScore(fs,(s,p=pct)=>{what=s;pct=Math.max(pct,Math.min(100,p));show()});
     const d=parse(xml),n=fs[0].name.replace(/\.[^.]+$/,'');
@@ -78,10 +104,10 @@ async function read(fs){ // 사진과 PDF에서 음표를 읽는다
     let w=kid(d.documentElement,'work');if(!w){w=d.createElement('work');d.documentElement.prepend(w)}
     setKid(w,'work-title',file==='악보'?null:file,['opus']);
     const ps=d.querySelectorAll('part-list>score-part');if(ps.length===1){setKid(ps[0],'part-name','',[]);setKid(ps[0],'part-abbreviation',null)}
-    joinTies(d);setPhotos(shots);odd=oddMeasures(d);newScore();use(d);
+    tray=[];drawTray();joinTies(d);setPhotos(shots);odd=oddMeasures(d);newScore();use(d);
     say('음표를 읽었습니다. "올린 사진"과 "원본"을 번갈아 눌러 틀린 음이 없는지 꼭 확인해 주세요.'+(odd.size?`\n${[...odd].slice(0,12).join(', ')}${odd.size>12?` 등 ${odd.size}개`:''}마디는 박자가 맞지 않아 잘못 읽었을 수 있습니다. "원본"에 빨간색으로 표시했습니다.`:'')+(semis?`\n지금은 ${$('from').selectedOptions[0].text} 악보를 ${$('to').selectedOptions[0].text}용으로 바꾸고 있습니다. 올린 악보가 이미 ${$('to').selectedOptions[0].text}용이면 "지금 악보의 악기"도 똑같이 골라 주세요.`:'')+'\n악보함에 저장해 두면 다음에는 다시 읽지 않고 바로 열 수 있습니다.'+(lost>0?`\n주의: 쪽마다 악기 수가 달라 합치는 중에 음 ${lost}개가 빠졌습니다. 한 쪽씩 따로 올려 주세요.`:'')+(skipped?`\n악보를 찾지 못한 ${skipped}쪽은 건너뛰었습니다.`:''));
   }catch(e){console.error(e);say(e.message?.startsWith('!')?e.message.slice(1):'악보를 읽는 중에 문제가 생겼습니다. 새로고침한 뒤 다시 올려 주세요. 계속 안 되면 더 밝고 또렷한 사진으로 해 보세요.')}
-  finally{clearInterval(tm);busy=false;lock?.release();$('busy').hidden=true;$('pages').hidden=false;$('file').disabled=false;page()}
+  finally{clearInterval(tm);busy=false;lock?.release();$('busy').hidden=true;$('pages').hidden=false;$('drop').disabled=false;page()}
 }
 let photos=[],pics=[],odd=new Set();
 // 마디 안 길이의 합이 박자표와 다르면 잘못 읽었을 가능성이 크다. 못갖춘마디가 흔한 첫 마디와 끝 마디,
@@ -283,7 +309,11 @@ $('size').onchange=draw;
 function show(v){if(v!==view&&(v==='p'||view==='p'))at=0;view=v;$('vp').setAttribute('aria-pressed',v==='p');$('vo').setAttribute('aria-pressed',v==='o');$('vt').setAttribute('aria-pressed',v==='t');draw()}
 $('vp').onclick=()=>show('p');
 $('vo').onclick=()=>show('o');$('vt').onclick=()=>show('t');
-$('file').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)open(f)};
+for(const k of['file','cam'])$(k).onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)open(f)};
+$('cb').hidden=!TOUCH;if(!TOUCH)$('tadd').style.gridTemplateColumns='1fr';drawTray();
+$('drop').onclick=()=>{if(busy)return;$('te').textContent='';if(TOUCH||tray.length)$('tray').showModal();else $('file').click()};
+$('tx').onclick=()=>$('tray').close();
+$('tgo').onclick=async()=>{$('tray').close();say('');try{await read(tray.map(x=>x.f))}catch(e){say(e.message)}};
 $('pp').onclick=()=>page(-1);$('pq').onclick=()=>page(1);$('big').onclick=()=>big(true);$('bigx').onclick=()=>big(false);$('mx').onclick=()=>say('');
 [...$('tabs').children].forEach((b,i)=>b.onclick=()=>sheet(b.getAttribute('aria-expanded')==='true'?-1:i));
 $('shut').onclick=()=>sheet(-1);$('low').onclick=e=>{if(e.target===$('low')||e.target.closest('#shelf .o'))sheet(-1)};
