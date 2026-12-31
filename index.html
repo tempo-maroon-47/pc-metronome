@@ -51,7 +51,25 @@ small{font-size:14px;color:var(--soft)}
 #today{font-size:40px;color:var(--gold)}
 kbd{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:0 7px}
 @media(max-width:900px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}#low>div{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:640px){main{grid-template-columns:minmax(0,1fr)}#pic svg{max-height:320px}}
+#tabs,#shut{display:none}button{touch-action:manipulation}
+@media(hover:none){#keys{display:none}}
+@media(max-width:640px),(max-height:500px){
+main{min-height:calc(100svh - 52px);gap:clamp(6px,1.3svh,14px) 12px;padding:10px 16px 12px;background:radial-gradient(ellipse 330px 330px at 24% 130px,#5e3226,#2c1712 62%,var(--bg))}
+#ctl{display:contents}#pic{grid-area:pic;background:none;padding:0;min-height:0;position:relative;overflow:visible}#pic svg{position:absolute;inset:0;width:100%;height:100%;max-height:none}
+h1{grid-area:h;font-size:20px;align-self:end;color:var(--soft)}.tempo{grid-area:tempo;gap:4px;align-content:center;align-self:center}.tempo>div{width:100%}#bpm{font-size:clamp(76px,13svh,112px);line-height:.86;min-width:0}#mark{font-size:22px}.tempo p+p{display:none}
+.tempo .row{flex-wrap:nowrap;gap:6px}.tempo .row button{flex:1;padding:0}
+#slide{grid-area:slide}#marks{grid-area:marks;flex-wrap:nowrap;justify-content:space-between;gap:4px}#marks button{font-size:13px;border:0;min-height:40px;white-space:nowrap}#marks span{display:none}
+#bx{grid-area:beats}#beats{margin:0;gap:6px;grid-template-columns:repeat(auto-fit,minmax(48px,1fr))}#beats button{height:clamp(44px,7.4svh,60px);min-height:0}#bx small{display:none}
+.fields{grid-area:fields;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px}.fields label{font-size:13px;gap:2px}.fields select{font-size:16px;padding:4px 2px 4px 8px}
+#vl{grid-column:1/-1;grid-template-columns:auto 1fr;align-items:center;gap:14px}#vl input{height:36px}
+#go{grid-area:go;flex-wrap:nowrap}#play{min-height:56px}#tap{min-height:56px;flex:none;width:116px;padding:0}#msg{grid-area:msg;font-size:14px}#msg:empty{display:none}#keys{display:none}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);position:sticky;bottom:0;z-index:3;height:52px;background:var(--deep);border-top:1px solid var(--line)}#tabs button{border:0;border-radius:0;color:var(--soft);font-size:15px;padding:0}#tabs [aria-expanded=true]{color:var(--gold);box-shadow:inset 0 2px var(--gold)}
+#low{display:none}.sheet #low{display:grid;align-items:end;position:fixed;inset:0 0 52px;z-index:2;background:#0009;border:0}
+#low>div{display:block;position:relative;margin:0;width:100%;max-height:100%;overflow-y:auto;padding:20px 16px;background:var(--panel);border-top:1px solid var(--gold)}#low section{display:none}#low section.open{display:grid}#shut{display:block;position:absolute;inset:10px 16px auto auto;border:0;color:var(--gold);padding:6px 0}#low h2{font-size:21px}#week{height:110px}#list{max-height:30svh;overflow-y:auto}
+}
+@media(max-width:640px){main{grid-template:"pic h" auto "pic tempo" minmax(clamp(118px,24svh,150px),1fr) "slide slide" auto "marks marks" auto "beats beats" auto "fields fields" auto "msg msg" auto "go go" auto/minmax(0,4fr) minmax(0,5fr)}}
+@media(max-width:640px) and (max-height:660px){main{padding-block:6px 8px;row-gap:5px}#slide,#vl input{height:34px}#marks button{min-height:36px}#beats button{height:42px}.tempo .row{margin-top:2px!important}.tempo .row button,.fields select{min-height:42px}#play,#tap{min-height:50px}#bpm{font-size:72px}#mark{font-size:19px}}
+@media(max-height:500px) and (min-width:641px){#marks{flex-wrap:wrap!important;justify-content:start;gap:0 16px!important}#marks button{min-height:32px!important}main{grid-template:"pic tempo beats" auto "pic slide fields" auto "pic marks fields" auto "pic msg msg" auto "pic go go" 1fr/minmax(0,3fr) minmax(0,5fr) minmax(0,5fr);column-gap:24px}h1{display:none}#bpm{font-size:64px}.tempo{flex-wrap:nowrap;gap:16px}.tempo>div{flex:1}#mark{font-size:18px}.tempo .row{margin-top:4px!important}#bx{align-self:center}#go{align-self:end}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -85,19 +103,21 @@ kbd{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:3px
 <div class="row tempo"><output id="bpm" for="slide">100</output><div><p class="num" id="mark"></p><p>분당 박 수 (BPM)</p><div class="row" style="margin-top:10px"><button data-d="-5">−5</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="5">+5</button></div></div></div>
 <input type="range" id="slide" min="20" max="300" aria-label="빠르기">
 <div class="row" id="marks"></div>
-<div><div id="beats"></div><small>박을 누르면 강하게 → 보통 → 쉼 순서로 바뀝니다.</small></div>
+<div id="bx"><div id="beats"></div><small>박을 누르면 강하게 → 보통 → 쉼 순서로 바뀝니다.</small></div>
 <div class="fields">
 <label>한 마디 박 수<select id="num"></select></label>
-<label>한 박 나누기<select id="sub"><option value="1">나누지 않음</option><option value="2">2등분</option><option value="3">셋잇단음</option><option value="4">4등분</option></select></label>
+<label>한 박 나누기<select id="sub"><option value="1">없음</option><option value="2">2등분</option><option value="3">셋잇단음</option><option value="4">4등분</option></select></label>
 <label>소리<select id="snd"><option value="wood">나무</option><option value="click">딸깍</option><option value="beep">전자음</option></select></label>
-<label>음량<input type="range" id="vol" min="0" max="100"></label>
+<label id="vl">음량<input type="range" id="vol" min="0" max="100"></label>
 </div>
-<div class="row"><button id="play">시작</button><button id="tap">탭해서 맞추기</button></div>
-<small><kbd>스페이스</kbd> 시작·정지 &nbsp;<kbd>↑</kbd> <kbd>↓</kbd> 1씩 &nbsp;<kbd>←</kbd> <kbd>→</kbd> 5씩 &nbsp;<kbd>T</kbd> 탭</small>
+<div class="row" id="go"><button id="play">시작</button><button id="tap">탭해서 맞추기</button></div>
+<small id="keys"><kbd>스페이스</kbd> 시작·정지 &nbsp;<kbd>↑</kbd> <kbd>↓</kbd> 1씩 &nbsp;<kbd>←</kbd> <kbd>→</kbd> 5씩 &nbsp;<kbd>T</kbd> 탭</small>
 <p id="msg" role="status"></p>
 </div>
 </main>
+<nav id="tabs"><button aria-expanded="false">점점 빠르게</button><button aria-expanded="false">내 곡</button><button aria-expanded="false">연습 기록</button></nav>
 <div id="low"><div>
+<button id="shut">닫기</button>
 <section><h2>점점 빠르게 연습</h2>
 <label class="in"><input type="checkbox" id="tr">재생 중 빠르기 자동 변경</label>
 <label class="in"><input type="number" id="every" min="1" max="64">마디마다</label>
@@ -118,7 +138,7 @@ const lim=(v,a,b)=>Math.min(b,Math.max(a,Math.round(v)||a));
 const M=[['라르고',50],['아다지오',70],['안단테',88],['모데라토',112],['알레그로',132],['프레스토',180]];
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 
-let ctx,bus,on=false,go=false,live=false,shift=0,run=0,seen=0,seenAt=0,next=0,pos=0,bar=0,q=[],cur=null,flip=1,taps=[],gone=null,last=0,saved=0;
+let ctx,bus,on=false,go=false,live=false,shift=0,run=0,seen=0,seenAt=0,off=0,goal=0,low=0,lowAt=0,lock=null,next=0,pos=0,bar=0,q=[],cur=null,flip=1,taps=[],gone=null,last=0,saved=0;
 
 const spot=b=>390-(300-b)/280*310; // 빠르기에 맞는 추의 높이
 const fill=e=>e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%');
@@ -136,7 +156,14 @@ function drawAll(){drawBpm();drawBeats();for(const k of['sub','snd','vol','every
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),sec=()=>performance.now()/1000;
 // 추와 박자는 이 시계를 따른다. 소리 장치가 깨어나기 전에는 컴퓨터 시계로 먼저 움직이고, 깨어나면 소리 시계로 이어 간다.
-const T=()=>live?ctx.currentTime+shift:sec();
+// 휴대폰의 소리 시계는 뚝뚝 끊겨 넘어가므로 그대로 쓰지 않는다. 컴퓨터 시계와의 차이만 재서 천천히 맞추면 추가 매끄럽다.
+const T=()=>live?sec()-off+shift:sec();
+function sync(){
+  const n=sec(),c=ctx.currentTime;
+  if(c>seen){seen=c;seenAt=n;low=Math.min(low,n-c);goal=Math.min(goal,low)}
+  if(n-lowAt>1.5){if(low<1/0)goal=low;low=1/0;lowAt=n}
+  off=Math.abs(goal-off)>.25?goal:off+(goal-off)*.04;
+}
 async function wake(my){
   live=false;const c=ctx&&ctx.state!=='closed'?[ctx]:[],from=c.map(x=>x.currentTime),t0=sec();
   while(on&&run===my){
@@ -147,7 +174,7 @@ async function wake(my){
     if(k>=0){
       ctx=c[k];for(const x of c)if(x!==ctx)x.close().catch(()=>{});
       bus=ctx.createGain();bus.gain.value=(S.vol/100)**2;bus.connect(ctx.destination);
-      shift=sec()-ctx.currentTime;seen=ctx.currentTime;seenAt=sec();live=true;$('msg').textContent='';return;
+      shift=off=goal=low=sec()-ctx.currentTime;seen=ctx.currentTime;seenAt=lowAt=sec();live=true;$('msg').textContent='';return;
     }
     if(sec()-t0>4)$('msg').textContent='소리 장치가 응답하지 않아 소리 없이 움직이고 있습니다. 스피커나 이어폰 연결을 확인해 주세요. 연결되면 소리가 저절로 나옵니다.';
     await wait(15);
@@ -167,10 +194,10 @@ function hit(t,lv){ // lv 3 강박, 2 보통박, 1 나눈 박
 }
 function pump(){
   if(!on||!go)return;
-  if(live){const c=ctx.currentTime;if(c>seen){seen=c;seenAt=sec()}else if(sec()-seenAt>.7)wake(run)} // 치는 도중 소리 장치가 멈추면 다시 깨운다
+  if(live){sync();if(sec()-seenAt>1.5)wake(run)} // 치는 도중 소리 장치가 멈추면 다시 깨운다
   const now=T();
   if(next<now-.05)next=now+.05;
-  while(next<now+.15){
+  while(next<now+.2){
     const n=S.acc.length;
     if(pos>=n*S.sub){pos=0;bar++;
       if(S.tr&&bar%S.every===0&&S.bpm!==S.goal){const d=S.goal-S.bpm;setBpm(S.bpm+Math.sign(d)*Math.min(Math.abs(d),S.step))}}
@@ -196,9 +223,11 @@ function frame(my){
   if(cur&&!calm.matches)$('rod').setAttribute('transform',`rotate(${flip*19*Math.sin(Math.PI*Math.min(1,(now-cur.t)/cur.len))} 200 462)`);
   requestAnimationFrame(()=>frame(my));
 }
+async function awake(){try{if(on&&!lock&&!document.hidden){const l=await navigator.wakeLock.request('screen');if(!on)return l.release();lock=l;l.onrelease=()=>{if(lock===l)lock=null}}}catch{}} // 재생 중에는 휴대폰 화면이 꺼지지 않게 한다
+document.addEventListener('visibilitychange',awake);
 async function toggle(){
-  if(on){on=go=false;run++;if(live){bus.gain.value=0;bus.disconnect()}live=false;$('msg').textContent='';$('play').textContent='시작';$('rod').removeAttribute('transform');for(const b of $('beats').children)b.classList.remove('on');store();drawLog();return}
-  on=true;const my=++run;$('play').textContent='정지';
+  if(on){on=go=false;lock?.release();lock=null;run++;if(live){bus.gain.value=0;bus.disconnect()}live=false;$('msg').textContent='';$('play').textContent='시작';$('rod').removeAttribute('transform');for(const b of $('beats').children)b.classList.remove('on');store();drawLog();return}
+  on=true;const my=++run;$('play').textContent='정지';awake();
   await Promise.race([wake(my),wait(250)]); // 보통은 이 안에 소리가 준비되어 첫 박부터 들린다
   if(my!==run)return;
   pos=bar=0;q=[];cur=null;next=T()+.08;last=saved=performance.now();go=true;pump();frame(my);
@@ -226,7 +255,7 @@ function drawSongs(){
 }
 
 $('num').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}박</option>`).join('');
-$('marks').innerHTML=M.map(m=>`<button data-b="${m[1]}">${m[0]} ${m[1]}</button>`).join('');
+$('marks').innerHTML=M.map(m=>`<button data-b="${m[1]}">${m[0]}<span> ${m[1]}</span></button>`).join('');
 $('scale').innerHTML=Array.from({length:14},(_,i)=>{const b=40+i*20,y=spot(b)+2,s=i%2?1:-1;return`<path d="M${200+s*6} ${y}h${s*7}"/><text x="${200+s*16}" y="${y+5}" stroke="none" text-anchor="${s>0?'start':'end'}">${b}</text>`}).join('');
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -254,6 +283,14 @@ document.addEventListener('keydown',e=>{
   else if(e.code==='KeyT'){if(!e.repeat)tap()}
   else{const d={ArrowUp:1,ArrowDown:-1,ArrowRight:5,ArrowLeft:-5}[e.key];if(d){e.preventDefault();setBpm(S.bpm+d)}}
 });
+function sheet(i){ // 휴대폰에서 연습, 내 곡, 기록을 아래에서 올라오는 창으로 연다
+  const s=[...document.querySelectorAll('#low section')],k=[...$('tabs').children];
+  s.forEach((x,j)=>x.classList.toggle('open',i===j));k.forEach((x,j)=>x.setAttribute('aria-expanded',i===j));
+  document.body.classList.toggle('sheet',i>=0);
+}
+[...$('tabs').children].forEach((b,i)=>b.onclick=()=>sheet(b.getAttribute('aria-expanded')==='true'?-1:i));
+$('low').onclick=e=>{if(e.target===$('low'))sheet(-1)};
+$('shut').onclick=()=>sheet(-1);document.addEventListener('keydown',e=>{if(e.key==='Escape')sheet(-1)});
 drawAll();drawSongs();drawLog();
 }
 </script>
