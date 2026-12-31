@@ -256,14 +256,25 @@ function wipe() {
   if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
   g2.setTransform(d, 0, 0, d, 0, 0); g2.clearRect(0, 0, W, H); g2.lineCap = g2.lineJoin = 'round'; g2.globalAlpha = 1;
 }
-const seg = (x1, y1, x2, y2, w, a) => { g2.globalAlpha = a; g2.lineWidth = w; g2.strokeStyle = '#fff'; g2.beginPath(); g2.moveTo(x1, y1); g2.lineTo(x2, y2); g2.stroke(); g2.globalAlpha = 1; };
-// 추가 위로 갈수록 느려지는 진짜 메트로놈처럼 그린다
+const seg = (x1, y1, x2, y2, w, a) => { g2.globalAlpha = a; g2.lineWidth = w; g2.strokeStyle = '#edd3a2'; g2.beginPath(); g2.moveTo(x1, y1); g2.lineTo(x2, y2); g2.stroke(); g2.globalAlpha = 1; };
+const metal = (x1, y1, x2, y2) => { const g = g2.createLinearGradient(x1, y1, x2, y2); g.addColorStop(0, '#8d6a3a'); g.addColorStop(0.35, '#fbe9c4'); g.addColorStop(0.6, '#d8b981'); g.addColorStop(1, '#7d5a2e'); return g; };
+const shape = (fill, ...p) => { g2.fillStyle = fill; g2.beginPath(); p.forEach(([x, y], i) => i ? g2.lineTo(x, y) : g2.moveTo(x, y)); g2.closePath(); g2.fill(); };
+// 마호가니 메트로놈. 추가 위로 갈수록 느려지는 진짜 메트로놈처럼 그린다
 function metronome(ph) {
-  wipe(); const cx = W / 2, by = H - 10, L = Math.min(H - 34, W * 0.62), th = Math.sin(ph) * 0.42, R = L + 6;
-  for (let i = -6; i <= 6; i++) { const t = i * 0.09, k = i % 6 === 0 ? 16 : 9; seg(cx + Math.sin(t) * R, by - Math.cos(t) * R, cx + Math.sin(t) * (R + k), by - Math.cos(t) * (R + k), 2.5, i % 6 === 0 ? 0.9 : 0.4); }
-  g2.save(); g2.translate(cx, by); g2.rotate(th); seg(0, 0, 0, -L + 6, 5, 1);
-  const y = -L * (0.86 - 0.5 * (pref.bpm - 40) / 140); g2.fillStyle = '#ff3d2e'; g2.beginPath(); g2.moveTo(-21, y - 15); g2.lineTo(21, y - 15); g2.lineTo(14, y + 17); g2.lineTo(-14, y + 17); g2.closePath(); g2.fill(); g2.restore();
-  g2.fillStyle = '#fff'; g2.beginPath(); g2.arc(cx, by, 9, 0, 7); g2.fill();
+  wipe(); const h = H - 20, cx = W / 2, by = H - 8, X = (k, s) => cx + s * h * (0.36 - 0.24 * k), Y = k => by - h * k;
+  const wood = g2.createLinearGradient(X(0, -1), 0, X(0, 1), 0); [['#4a1c14', 0], ['#a5513a', 0.22], ['#7c3423', 0.55], ['#43170f', 1]].forEach(([c, k]) => wood.addColorStop(k, c));
+  shape('#0006', [X(0, -1) - h * 0.1, by + 6], [X(0, 1) + h * 0.1, by + 6], [X(0, 1) + h * 0.04, by - 4], [X(0, -1) - h * 0.04, by - 4]);
+  shape(wood, [X(0, -1), by], [X(0.86, -1), Y(0.86)], [cx - h * 0.09, Y(0.9)], [cx + h * 0.09, Y(0.9)], [X(0.86, 1), Y(0.86)], [X(0, 1), by]);
+  const I = (k, s, d) => [cx + s * (h * (0.36 - 0.24 * k) - h * d), Y(k)];
+  shape('#d8b981', I(0.24, -1, 0.055), I(0.82, -1, 0.05), I(0.82, 1, 0.05), I(0.24, 1, 0.055)); shape('#1a0f0c', I(0.245, -1, 0.066), I(0.812, -1, 0.06), I(0.812, 1, 0.06), I(0.245, 1, 0.066));
+  for (let i = 0; i < 12; i++) { const y = Y(0.33 + i * 0.041), s = i % 2 ? 1 : -1; g2.strokeStyle = '#d8b981'; g2.lineWidth = 1.2; g2.globalAlpha = 0.75; g2.beginPath(); g2.moveTo(cx + s * h * 0.018, y); g2.lineTo(cx + s * h * 0.05, y); g2.stroke(); g2.globalAlpha = 1; }
+  const L = h * 0.8, w = Math.max(2.5, h * 0.014), y = -L * (0.88 - 0.5 * (pref.bpm - 40) / 140), a = h * 0.062, b = h * 0.043, c = h * 0.05;
+  g2.save(); g2.translate(cx, Y(0.2)); g2.rotate(Math.sin(ph) * 0.36); g2.fillStyle = metal(-w, 0, w, 0); g2.fillRect(-w / 2, -L, w, L);
+  shape(metal(-a, 0, a, 0), [-a, y - c], [a, y - c], [b, y + c], [-b, y + c]); g2.restore();
+  shape(wood, [X(0, -1), by], [X(0.235, -1), Y(0.235)], [X(0.235, 1), Y(0.235)], [X(0, 1), by]);
+  g2.fillStyle = '#c98063'; g2.fillRect(X(0.235, -1), Y(0.235), X(0.235, 1) - X(0.235, -1), 1.5);
+  g2.fillStyle = metal(cx - h * 0.11, 0, cx + h * 0.11, h * 0.03); g2.fillRect(cx - h * 0.11, Y(0.145), h * 0.22, h * 0.055);
+  g2.fillStyle = wood; g2.fillRect(X(0, -1) - h * 0.04, by - h * 0.03, h * 0.8, h * 0.035);
 }
 let phase = 0, lastT = 0;
 function stageIdle() {
@@ -278,12 +289,12 @@ function stageLive() {
   wipe(); const Y = m => clamp(H / 2 - (m - r.mid) * H / 22, 16, H - 16), now = r.ctx.currentTime, X = W * 0.74, sx = t => X - (now - t) * W / 5.5, b = r.beat, gap = Math.min(34, H / 7);
   for (let i = -2; i <= 2; i++) seg(0, H / 2 + i * gap, W, H / 2 + i * gap, 1.5, 0.32);
   for (let k = Math.max(-r.count, Math.floor((now - 5 - r.t0) / b)); k * b + r.t0 < now + 1.6; k++) if (k % r.n === 0) { const x = sx(r.t0 + k * b); seg(x, H / 2 - 2 * gap, x, H / 2 + 2 * gap, 2, 0.6); }
-  if (now < r.t0) { const k = Math.min(r.count, Math.ceil((r.t0 - now) / b)); g2.fillStyle = '#fff'; g2.font = `600 ${Math.min(H * 0.7, 190)}${F}`; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(k, W / 2, H / 2); return; }
-  g2.strokeStyle = '#fff'; g2.lineWidth = 11; g2.beginPath(); let pv = null;
+  if (now < r.t0) { const k = Math.min(r.count, Math.ceil((r.t0 - now) / b)); g2.fillStyle = '#edd3a2'; g2.font = `400 ${Math.min(H * 0.9, 240)}px "Cormorant Garamond","Times New Roman",serif`; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(k, W / 2, H / 2); return; }
+  g2.strokeStyle = '#f6e3bd'; g2.lineWidth = 7; g2.beginPath(); let pv = null;
   // 앞뒤 몇 점을 평균 내 떨림을 부드럽게 보여 준다 (악보 계산에는 원래 값을 쓴다)
   const soft = i => { let a = 0, n = 0; for (let k = -4; k <= 4; k++) { const q = r.live[i + k]; if (q && q.m && Math.abs(q.m - r.live[i].m) < 1.2 && Math.abs(q.t - r.live[i].t) < 0.14) { a += q.m; n++; } } return a / n; };
   for (let i = 0; i < r.live.length; i++) { const p = r.live[i]; if (!p.m || now - p.t > 5) { pv = null; continue; } const x = sx(p.t), y = Y(soft(i)); if (pv && p.t - pv.t < 0.09 && Math.abs(p.m - pv.m) < 5) g2.lineTo(x, y); else { g2.moveTo(x, y); g2.lineTo(x + 0.1, y); } pv = p; } g2.stroke();
-  const l = r.live[r.live.length - 1]; if (l && l.m) { const y = Y(soft(r.live.length - 1)); g2.fillStyle = '#ff3d2e'; g2.beginPath(); g2.arc(sx(l.t), y, 13, 0, 7); g2.fill(); g2.fillStyle = '#fff'; g2.font = `600 26${F}`; g2.textAlign = 'left'; g2.textBaseline = 'middle'; g2.fillText(NAMES[((Math.round(l.m) % 12) + 12) % 12], X + 24, y); }
+  const l = r.live[r.live.length - 1]; if (l && l.m) { const y = Y(soft(r.live.length - 1)); g2.fillStyle = '#d8402f'; g2.beginPath(); g2.arc(sx(l.t), y, 11, 0, 7); g2.fill(); g2.fillStyle = '#fff3d9'; g2.font = `600 26${F}`; g2.textAlign = 'left'; g2.textBaseline = 'middle'; g2.fillText(NAMES[((Math.round(l.m) % 12) + 12) % 12], X + 24, y); }
 }
 const HELLO = '빨간 버튼을 누르고 예비박 뒤에 노래하세요';
 function stageOpen(on) { stopHear(); $('stageBox').hidden = !on; document.body.classList.toggle('lock', on); if (on) { stopPlay(); loadPiano(audio()); pick(-1); panel(null); $('say').textContent = HELLO; $('rec').focus({ preventScroll: true }); stageIdle(); } else $('sing').focus({ preventScroll: true }); }
