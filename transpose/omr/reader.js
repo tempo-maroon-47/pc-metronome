@@ -12,7 +12,7 @@ async function models(report){ // 한 번 받은 모델은 브라우저에 보�
     const u=at('./models/'+n);let r=have[i],fresh=!r;
     if(fresh){r=await fetch(u);if(!r.ok)throw Error('model '+r.status)}
     const rd=r.body.getReader(),parts=[];
-    for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);sum+=value.length;report(first?`인식 도구 받는 중, ${Math.round(sum/1e6)}/111MB`:'인식 도구 여는 중',from*Math.min(1,sum/total))}
+    for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);sum+=value.length;report(first?'처음 한 번만 하는 준비 중':'악보 읽을 준비 중',from*Math.min(1,sum/total))}
     const b=new Blob(parts);got[n]=new Uint8Array(await b.arrayBuffer());
     if(fresh)try{await store?.put(u,new Response(b))}catch{}
   }));
@@ -20,10 +20,10 @@ async function models(report){ // 한 번 받은 모델은 브라우저에 보�
 }
 async function start(report){
   const ctl=new SharedArrayBuffer(16),data=new SharedArrayBuffer(1<<24),c=new MessageChannel(),ms=await models(report);
-  report('인식 도구 준비 중',from);
+  report('악보 읽을 준비 중',from);
   ortw=new Worker(at('./ort-worker.js'),{type:'module'});ortw.postMessage({models:ms,ctl,data,port:c.port1},[c.port1,...Object.values(ms).map(x=>x.buffer)]);
   py=new Worker(at('./py-worker.js'),{type:'module'});
-  await ask({start:{ctl,data,port:c.port2}},(k,v)=>{if(k==='boot')report('인식 도구 준비 중',from+5*v)},[c.port2]);from+=5;
+  await ask({start:{ctl,data,port:c.port2}},(k,v)=>{if(k==='boot')report('악보 읽을 준비 중',from+5*v)},[c.port2]);from+=5;
 }
 const ask=(m,on,tr=[])=>new Promise((ok,no)=>{
   py.onmessage=e=>{const{k,v}=e.data;k==='done'||k==='ready'?ok(v):k==='error'?no(Error(v)):on(k,v)};

@@ -69,7 +69,7 @@ async function read(fs){ // 사진과 PDF에서 음표를 읽는다
   if(!window.crossOriginIsolated||typeof SharedArrayBuffer==='undefined')throw Error('악보 인식을 준비하지 못했습니다. 페이지를 새로고침한 뒤 다시 올려 주세요. 시크릿 창에서는 안 될 수 있습니다.');
   fs.sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));
   busy=true;const t0=Date.now();let what='준비하는 중',pct=0;
-  const show=()=>{const n=Math.floor(pct);$('bn').textContent=n+'%';$('bar2').style.width=pct+'%';$('meter').setAttribute('aria-valuenow',n);$('bt').textContent=what;$('bs').textContent=`${Math.floor((Date.now()-t0)/1000)}초 지남. 한 쪽에 1분 안팎 걸립니다. 처음 한 번은 인식 도구 150MB를 받느라 더 걸립니다.`};
+  const show=()=>{const n=Math.floor(pct);$('bn').textContent=n+'%';$('bar2').style.width=pct+'%';$('meter').setAttribute('aria-valuenow',n);$('bt').textContent=what;$('bs').textContent=`${Math.floor((Date.now()-t0)/1000)}초 지남. ${what.startsWith('처음')?'와이파이에서 하는 것이 좋습니다(약 150MB). 다음부터는 바로 읽습니다.':'한 쪽에 1분 안팎 걸립니다.'}`};
   $('busy').hidden=false;$('pages').hidden=true;if(innerWidth<=760)$('busy').scrollIntoView({block:'center'});$('file').disabled=true;show();const tm=setInterval(show,1000);
   try{
     const R=await import('./omr/reader.js'),{xml,pages:shots,lost,skipped}=await R.readScore(fs,(s,p=pct)=>{what=s;pct=Math.max(pct,Math.min(100,p));show()});
