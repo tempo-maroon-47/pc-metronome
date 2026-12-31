@@ -70,7 +70,7 @@ async function read(fs){ // 사진과 PDF에서 음표를 읽는다
   busy=true;const t0=Date.now(),slow=!window.crossOriginIsolated;let lock=null;navigator.wakeLock?.request('screen').then(l=>busy?lock=l:l.release()).catch(()=>{}); // 읽는 동안 휴대폰 화면이 꺼지지 않게
   let what='준비하는 중',pct=0;
   const show=()=>{const n=Math.floor(pct);$('bn').textContent=n+'%';$('bar2').style.width=pct+'%';$('meter').setAttribute('aria-valuenow',n);$('bt').textContent=what;$('bs').textContent=`${Math.floor((Date.now()-t0)/1000)}초 지남. ${what.startsWith('처음')?'와이파이에서 하는 것이 좋습니다(약 150MB). 다음부터는 바로 읽습니다.':slow?'한 쪽에 몇 분 걸릴 수 있습니다. 이 화면을 켜 둔 채 기다려 주세요.':'한 쪽에 1분 안팎 걸립니다.'}`};
-  $('busy').hidden=false;$('pages').hidden=true;if(innerWidth<=760)$('busy').scrollIntoView({block:'center'});$('file').disabled=true;show();const tm=setInterval(show,1000);
+  $('busy').hidden=false;$('pages').hidden=true;sheet(-1);$('big').hidden=$('pg').hidden=true;$('file').disabled=true;show();const tm=setInterval(show,1000);
   try{
     const R=await import('./omr/reader.js'),{xml,pages:shots,lost,skipped}=await R.readScore(fs,(s,p=pct)=>{what=s;pct=Math.max(pct,Math.min(100,p));show()});
     const d=parse(xml),n=fs[0].name.replace(/\.[^.]+$/,'');
@@ -81,7 +81,7 @@ async function read(fs){ // 사진과 PDF에서 음표를 읽는다
     joinTies(d);setPhotos(shots);odd=oddMeasures(d);newScore();use(d);
     say('음표를 읽었습니다. "올린 사진"과 "원본"을 번갈아 눌러 틀린 음이 없는지 꼭 확인해 주세요.'+(odd.size?`\n${[...odd].slice(0,12).join(', ')}${odd.size>12?` 등 ${odd.size}개`:''}마디는 박자가 맞지 않아 잘못 읽었을 수 있습니다. "원본"에 빨간색으로 표시했습니다.`:'')+(semis?`\n지금은 ${$('from').selectedOptions[0].text} 악보를 ${$('to').selectedOptions[0].text}용으로 바꾸고 있습니다. 올린 악보가 이미 ${$('to').selectedOptions[0].text}용이면 "지금 악보의 악기"도 똑같이 골라 주세요.`:'')+'\n악보함에 저장해 두면 다음에는 다시 읽지 않고 바로 열 수 있습니다.'+(lost>0?`\n주의: 쪽마다 악기 수가 달라 합치는 중에 음 ${lost}개가 빠졌습니다. 한 쪽씩 따로 올려 주세요.`:'')+(skipped?`\n악보를 찾지 못한 ${skipped}쪽은 건너뛰었습니다.`:''));
   }catch(e){console.error(e);say(e.message?.startsWith('!')?e.message.slice(1):'악보를 읽는 중에 문제가 생겼습니다. 새로고침한 뒤 다시 올려 주세요. 계속 안 되면 더 밝고 또렷한 사진으로 해 보세요.')}
-  finally{clearInterval(tm);busy=false;lock?.release();$('busy').hidden=true;$('pages').hidden=false;$('file').disabled=false}
+  finally{clearInterval(tm);busy=false;lock?.release();$('busy').hidden=true;$('pages').hidden=false;$('file').disabled=false;page()}
 }
 let photos=[],pics=[],odd=new Set();
 // 마디 안 길이의 합이 박자표와 다르면 잘못 읽었을 가능성이 크다. 못갖춘마디가 흔한 첫 마디와 끝 마디,
@@ -130,7 +130,7 @@ function marked(d){ // 의심스러운 마디를 원본 보기에서만 빨갛�
 }
 function setPhotos(b){odd=new Set();pics=b;photos.forEach(URL.revokeObjectURL);photos=b.map(x=>URL.createObjectURL(x));$('vp').hidden=!b.length;if(view==='p')show('t')}
 function use(d){
-  full=d;
+  full=d;at=0;
   const ps=[...d.querySelectorAll('part-list>score-part')];
   $('partbox').hidden=ps.length<2;
   $('part').replaceChildren(new Option('전체 악보',''),...ps.map((p,i)=>new Option(val(p,'part-name')||`파트 ${i+1}`,p.id||p.getAttribute('id'))));
@@ -162,14 +162,25 @@ function refresh(){
   $('r1').textContent=`원본 ${keyName(base.fifths,base.mode)}`;const[k,alt]=keyName(i.fifths,base.mode).split(' 또는 ');$('r2').textContent=k;
   $('r3').textContent=(alt?`또는 ${alt}, `:'')+(n?`${[o?`${o}옥타브`:'',r?GAP[r]:''].filter(Boolean).join('와 ')} ${semis>0?'위로':'아래로'}`:'원래 음 그대로');
   const cl=/클라리넷/.test(INST[$('to').value][0])&&i.lo.midi<52&&src.querySelectorAll('part').length===1&&!src.querySelector('staves');
-  $('r4').textContent=`음역 ${noteName(i.lo)}부터 ${noteName(i.hi)}까지${cl?'. 클라리넷 최저음 미3보다 낮은 음이 있으니 한 옥타브 올려 보세요.':''}`;
+  $('r4').classList.toggle('warn',cl);$('r4').textContent=`음역 ${noteName(i.lo)}부터 ${noteName(i.hi)}까지${cl?'. 클라리넷 최저음 미3보다 낮은 음이 있으니 한 옥타브 올려 보세요.':''}`;
   draw();
 }
 
+let at=0;
+function page(d=0){ // 한 번에 한 쪽씩 보여 준다. 인쇄할 때는 모든 쪽이 나온다
+  const im=[...$('pages').children],n=im.length;at=Math.max(0,Math.min(n-1,at+d));
+  im.forEach((x,i)=>x.classList.toggle('cur',i===at));$('pn').textContent=`${at+1}/${n}쪽`;
+  $('pp').disabled=!at;$('pq').disabled=at>=n-1;$('pg').hidden=busy||n<2;$('big').hidden=busy||!n;if(d)$('pages').scrollTo(0,0);
+}
+function sheet(i){ // 악보함, 파일, 도움말을 아래에서 올라오는 창으로 연다
+  [...document.querySelectorAll('#low section')].forEach((x,j)=>x.classList.toggle('open',i===j));
+  [...$('tabs').children].forEach((x,j)=>x.setAttribute('aria-expanded',i===j));document.body.classList.toggle('sheet',i>=0);
+}
+function big(on){document.body.classList.toggle('big',on);}
 function draw(){
   if(!src||!tk&&view!=='p')return;
   const my=++job;
-  if(view==='p'){$('print').disabled=$('pdf').disabled=$('xml').disabled=true;$('pages').replaceChildren(...photos.map((u,i)=>{const im=new Image();im.src=u;im.alt=`올린 악보 ${i+1}쪽`;return im}));return}
+  if(view==='p'){$('print').disabled=$('pdf').disabled=$('xml').disabled=true;$('pages').replaceChildren(...photos.map((u,i)=>{const im=new Image();im.src=u;im.alt=`올린 악보 ${i+1}쪽`;return im}));page();return}
  $('print').disabled=$('pdf').disabled=$('xml').disabled=true;
   setTimeout(()=>{
     if(my!==job)return;
@@ -181,7 +192,7 @@ function draw(){
       if(!svg.length)throw 0;
       for(const p of pages)URL.revokeObjectURL(p.url);
       pages=svg.map(s=>{const t=s.replace(/<svg /,'<svg width="2100" height="2970" ').replace(/(<svg width="2100" height="2970"[^>]*?) width="[^"]*" height="[^"]*"/,'$1');return{url:URL.createObjectURL(new Blob([t],{type:'image/svg+xml'}))}});
-      $('pages').replaceChildren(...pages.map((p,i)=>{const im=new Image();im.src=p.url;im.width=2100;im.height=2970;im.style.height='auto';im.alt=`${file} ${view==='t'?'조옮김한 악보':'원본 악보'} ${i+1}쪽`;return im}));
+      $('pages').replaceChildren(...pages.map((p,i)=>{const im=new Image();im.src=p.url;im.width=2100;im.height=2970;im.style.height='auto';im.alt=`${file} ${view==='t'?'조옮김한 악보':'원본 악보'} ${i+1}쪽`;return im}));page();
       $('wait').hidden=true;$('print').disabled=$('pdf').disabled=$('xml').disabled=false;
     }catch{$('pages').replaceChildren();$('wait').hidden=false;$('wait').textContent='이 악보를 그리지 못했습니다. MuseScore에서 열어 MusicXML로 다시 내보낸 뒤 올려 보세요.'}
   },20);
@@ -228,10 +239,14 @@ $('dn').onclick=()=>move(-1);$('up').onclick=()=>move(1);$('od').onclick=()=>mov
 $('key').onchange=e=>{target=+e.target.value;const s=mod(7*(target-base.fifths),12);semis=s>6?s-12:s;refresh()};
 $('part').onchange=e=>{say('');pick(e.target.value)};
 $('size').onchange=draw;
-function show(v){view=v;$('vp').setAttribute('aria-pressed',v==='p');$('vo').setAttribute('aria-pressed',v==='o');$('vt').setAttribute('aria-pressed',v==='t');draw()}
+function show(v){if(v!==view&&(v==='p'||view==='p'))at=0;view=v;$('vp').setAttribute('aria-pressed',v==='p');$('vo').setAttribute('aria-pressed',v==='o');$('vt').setAttribute('aria-pressed',v==='t');draw()}
 $('vp').onclick=()=>show('p');
 $('vo').onclick=()=>show('o');$('vt').onclick=()=>show('t');
 $('file').onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)open(f)};
+$('pp').onclick=()=>page(-1);$('pq').onclick=()=>page(1);$('big').onclick=()=>big(true);$('bigx').onclick=()=>big(false);$('mx').onclick=()=>say('');
+[...$('tabs').children].forEach((b,i)=>b.onclick=()=>sheet(b.getAttribute('aria-expanded')==='true'?-1:i));
+$('shut').onclick=()=>sheet(-1);$('low').onclick=e=>{if(e.target===$('low')||e.target.closest('#shelf .o'))sheet(-1)};
+addEventListener('keydown',e=>{if(e.key==='Escape'){sheet(-1);big(false)}else if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&!e.target.closest?.('input,select'))page(e.key==='ArrowRight'?1:-1)});
 let depth=0;
 addEventListener('dragenter',e=>{e.preventDefault();depth++;document.body.classList.add('over')});
 addEventListener('dragleave',()=>{if(--depth<=0){depth=0;document.body.classList.remove('over')}});
@@ -242,7 +257,8 @@ $('pdf').onclick=async()=>{const b=$('pdf');b.disabled=true;b.textContent='PDF �
 use(parse(example()));
 $('print').onclick=async()=>{ // 인쇄 창의 파일 이름이 곡 이름이 되도록 제목을 잠시 바꾼다
   await Promise.all([...$('pages').children].map(i=>i.decode().catch(()=>{})));
-  const t=document.title;document.title=outName();window.print();document.title=t;
+  const t=document.title;document.title=outName();let ok=false;const seen=()=>ok=true;addEventListener('beforeprint',seen);window.print();document.title=t;
+  setTimeout(()=>{removeEventListener('beforeprint',seen);if(!ok)say('이 앱 안에서는 인쇄 창이 열리지 않습니다. 크롬이나 삼성 인터넷, 사파리에서 아래 주소를 열면 인쇄할 수 있습니다.\n'+HOME)},1500);
 };
 if(window.claude?.use){ // Claude 미리보기 화면은 인쇄와 MusicXML 저장을 막는다
   $('xml').hidden=$('print').hidden=true;$('phow').hidden=false;document.body.classList.add('solo');

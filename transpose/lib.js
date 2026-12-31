@@ -46,7 +46,6 @@ async function load(id){
     if(s.part&&[...$('part').options].some(o=>o.value===s.part)){$('part').value=s.part;pick(s.part)}
     semis=+s.semis||0;target=Number.isInteger(s.target)?s.target:null;refresh();
     await list();note('');
-    if(innerWidth<=760)$('desk').scrollIntoView();
   }catch(e){console.error(e);note(e.name==='Error'?e.message:why(e))}
 }
 async function list(){

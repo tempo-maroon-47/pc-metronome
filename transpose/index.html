@@ -16,8 +16,6 @@ if(!window.claude&&!window.crossOriginIsolated&&navigator.serviceWorker&&locatio
 body{margin:0;color-scheme:dark;background:#1c0e0c;color:var(--ink);font:16px/1.6 'IBM Plex Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;overflow-x:clip}
 h1,h2,#r2,#print,#drop b{font-family:'Gowun Batang','Batang',serif;font-weight:400;line-height:1.2;margin:0}
 h1{font-size:34px}h2{font-size:21px}p{margin:0}
-main{display:grid;grid-template-columns:392px minmax(0,1fr);min-height:100vh}
-#panel{background:var(--bg);padding:34px 34px 44px;display:grid;gap:26px;align-content:start;border-inline-end:1px solid #3a2b25}
 section{display:grid;gap:12px}section h2{padding-bottom:10px;border-bottom:1px solid var(--line)}
 small{font-size:14px;color:var(--soft)}
 button,select,.btn,input[type=text]{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:3px;background:transparent;padding:6px 14px;width:100%;transition:border-color .2s,color .2s}
@@ -35,57 +33,89 @@ button{cursor:pointer}button:hover:enabled,select:hover{border-color:var(--gold)
 label.f{display:grid;gap:5px;font-size:14px;color:var(--soft)}label.f select{color:var(--ink);font-size:16px}
 #print,.solo #pdf{background:linear-gradient(#ecd3a3,#c9a566);border-color:#ecd3a3;color:#1d120c;font-size:22px;min-height:60px}
 #print:hover:enabled,.solo #pdf:hover:enabled{color:#1d120c;background:linear-gradient(#f5e0b8,#d5b274)}
-#desk{padding:34px clamp(16px,3.4vw,56px) 64px;background:radial-gradient(ellipse 780px 720px at 50% 300px,#74402f,#4a241b 45%,#2a1411 78%,#1c0e0c) #1c0e0c no-repeat}
-#desk>*{max-width:900px;margin-inline:auto}
-#res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:8px 32px;align-items:center}
-#res>div{display:grid;gap:4px}#r2{font-size:clamp(34px,3.6vw,50px);color:#edd3a2;word-break:keep-all}#res span{color:#dccbb9}
 #sig{width:100%;height:auto;display:block}
 #sig .o{color:#c0a493}#sig .n{color:#edd3a2}#sig path,#sig use{fill:currentColor}#sig line,#sig polyline{stroke:currentColor;fill:none}
-#bar{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;justify-content:space-between;margin-block:26px 18px}
-#bar div{display:flex;gap:24px}#bar button{width:auto;border:0;border-bottom:1px solid transparent;border-radius:0;padding:6px 0;color:#dccbb9}
-#bar button[aria-pressed=true]{color:#edd3a2;border-color:#edd3a2}#name{overflow-wrap:anywhere;color:#dccbb9}
-#pages{display:grid;gap:28px}#pages img{width:100%;display:block;background:#fff;box-shadow:0 1px 2px #0008,0 22px 48px -8px #000a}
-#busy,#wait{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:44px 24px;text-align:center;margin-bottom:28px}#busy b{font:400 76px/1 'Cormorant Garamond','Times New Roman',serif;font-variant-numeric:lining-nums tabular-nums;color:var(--gold)}#meter{height:4px;max-width:460px;margin:22px auto 18px;background:var(--line)}#meter i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}#bt{font-size:18px}#bs{color:var(--soft);margin-top:6px}
-details{font-size:15px;border-bottom:1px solid var(--line)}details+details{margin-top:-26px}summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between}summary::-webkit-details-marker{display:none}summary::after{content:'+';color:var(--gold);font-size:20px}[open]>summary::after{content:'\2212'}
+#busy,#wait{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:clamp(14px,4svh,44px) 20px;text-align:center;max-width:620px;margin:auto;width:100%;position:relative}#busy b{font:400 clamp(44px,9svh,76px)/1 'Cormorant Garamond','Times New Roman',serif;font-variant-numeric:lining-nums tabular-nums;color:var(--gold)}#meter{height:4px;max-width:460px;margin:clamp(10px,2svh,22px) auto;background:var(--line)}#meter i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}#bt{font-size:18px}#bs{color:var(--soft);margin-top:6px}
+details{font-size:15px;border-bottom:1px solid var(--line)}summary{cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between}summary::-webkit-details-marker{display:none}summary::after{content:'+';color:var(--gold);font-size:20px}[open]>summary::after{content:'\2212'}
 details p{padding-bottom:16px;color:var(--soft)}details li{margin-bottom:6px;color:var(--soft)}ul{padding-left:20px;margin:0 0 12px}a{color:var(--gold)}.foot{display:grid;gap:8px}.foot small{overflow-wrap:anywhere}
 [hidden]{display:none!important}
-@media(max-width:1100px){main{grid-template-columns:340px minmax(0,1fr)}#panel{padding-inline:22px}#res{grid-template-columns:minmax(0,1fr)}#sig{max-width:400px}}
-@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}#panel{padding:26px 16px 32px;border:0}#desk{padding-top:28px}}
+html,body{height:100%}body{overflow:hidden}
+main{display:grid;grid-template-columns:372px minmax(0,1fr);height:100svh;position:relative}
+#panel{background:var(--bg);padding:clamp(12px,3svh,30px) 26px 0;display:flex;flex-direction:column;gap:clamp(8px,2svh,20px);border-inline-end:1px solid #3a2b25;min-height:0}
+#head{display:grid;gap:clamp(8px,1.8svh,18px)}#head p{color:var(--soft);font-size:15px}
+#how{display:grid;gap:clamp(8px,1.4svh,12px)}.four{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#act{display:grid;gap:8px;margin-top:auto}#print{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:0 14px;padding-block:8px}#print svg{width:34px;height:34px;grid-row:span 2}#print small{font:400 13px/1.3 'IBM Plex Sans KR','Malgun Gothic',sans-serif;color:#4a3320}#print span{text-align:start}#print small{text-align:start}
+#foot{font-size:11.5px;line-height:1.4;color:var(--soft);overflow-wrap:anywhere}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);margin-inline:-26px;border-top:1px solid var(--line);background:#0f0a09;flex:none;position:relative;z-index:4}#tabs button{border:0;border-radius:0;color:var(--soft);font-size:15px;padding:0;min-height:50px}#tabs [aria-expanded=true]{color:var(--gold);box-shadow:inset 0 2px var(--gold)}
+#low{display:none;position:absolute;inset:0 0 51px;z-index:3;background:#0008;align-items:end}.sheet #low{display:grid}
+#low>div{position:relative;width:372px;max-height:100%;overflow-y:auto;background:var(--panel);border-top:1px solid var(--gold);padding:18px 26px 22px}#low section{display:none}#low section.open{display:grid}#shut{position:absolute;inset:8px 22px auto auto;width:auto;border:0;color:var(--gold);padding:6px 4px;z-index:1}
+#low select,#low input[type=text]{background:var(--bg)}#shelf{max-height:26svh}
+#desk{display:grid;grid-template-rows:auto auto minmax(0,1fr);padding:clamp(12px,2.6svh,28px) clamp(16px,3vw,48px) clamp(12px,2.4svh,26px);min-height:0;background:radial-gradient(ellipse 780px 720px at 50% 300px,#74402f,#4a241b 45%,#2a1411 78%,#1c0e0c) #1c0e0c no-repeat}
+#res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,clamp(170px,30svh,300px));gap:8px 24px;align-items:center}
+#res>div{display:grid;gap:2px}#r2{font-size:clamp(28px,5.4svh,46px);color:#edd3a2;word-break:keep-all}#res span{color:#dccbb9}
+#bar{display:flex;gap:6px 20px;align-items:center;justify-content:space-between;margin-block:clamp(2px,1.4svh,14px) clamp(8px,1.4svh,14px)}
+#bar div{display:flex;gap:20px;flex:none}#bar button{width:auto;border:0;border-bottom:1px solid transparent;border-radius:0;padding:6px 0;color:#dccbb9;white-space:nowrap}
+#bar button[aria-pressed=true]{color:#edd3a2;border-color:#edd3a2}#name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#dccbb9}
+#view{position:relative;min-height:0;display:grid}
+#pages{position:absolute;inset:0;overflow:auto;text-align:center}#pages img{display:none;max-width:100%;max-height:100%;width:auto;margin:auto;background:#fff;box-shadow:0 1px 2px #0008,0 10px 30px -8px #000a}#pages img.cur{display:block}
+#pg{position:absolute;inset:auto 0 12px;margin:auto;width:max-content;display:flex;align-items:center;background:#171110ee;border:1px solid var(--line);border-radius:3px}#pg button{width:48px;border:0;font-size:22px;padding:0}#pg output{min-width:52px;text-align:center}
+#bigx{display:none}.big #bigx{display:block;position:absolute;inset:auto 12px 12px auto;width:auto;background:#171110ee;font-size:14px;min-height:40px}
+.big #desk{position:fixed;inset:0;z-index:9;padding:0;display:block}.big #res,.big #bar{display:none}.big #view{height:100%}.big #pages img{max-height:none;width:min(100%,1100px)}
+#note{position:absolute;inset:auto 0 0;margin:auto;max-width:640px;max-height:100%;overflow-y:auto;z-index:2}#msg{padding-inline-end:70px}#note button{position:absolute;inset:4px 6px auto auto;width:auto;border:0;color:var(--gold)}#msg:empty+button{display:none}
+@media(min-width:601px) and (max-width:1000px){main{grid-template-columns:320px minmax(0,1fr)}#panel{padding-inline:16px}#tabs{margin-inline:-16px}#low>div{width:320px;padding-inline:16px}}
+@media(min-width:601px) and (max-height:760px){#head p,#sub,#sig,#res #r3,#print small,#drop small{display:none}#head{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px}h1{font-size:23px}#drop{padding:8px}#drop b{font-size:19px}#drop span{display:none}.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.four button{padding:0;font-size:13px}#act{grid-template-columns:minmax(0,1fr) 112px}#print{min-height:48px;padding-block:4px}#pdf{padding:0}#print svg{width:26px;height:26px}#res{grid-template-columns:1fr}#res>div{display:flex;flex-wrap:wrap;gap:0 16px;align-items:baseline}#r2{font-size:24px}}
+@media(min-width:601px) and (max-height:430px){#panel{gap:5px;padding-top:8px}button,select,.btn{min-height:36px;padding-block:3px}label.f{gap:1px;font-size:12px}#how{gap:5px}#tabs button{min-height:38px}#low{bottom:39px}#print{min-height:42px}#foot{font-size:10px;line-height:1.25}#key{margin:0}.kf{grid-template-columns:auto 1fr!important;align-items:center;gap:8px!important}}
+@media(max-width:600px){
+main{display:flex;flex-direction:column;gap:clamp(6px,1.1svh,12px);padding:10px 14px 0;background:radial-gradient(ellipse 420px 420px at 50% 32%,#6b3a2b,#38190f 60%,var(--bg))}
+#panel,#desk{display:contents}#head{order:1;grid-template-columns:minmax(0,1fr) minmax(0,156px);align-items:center;gap:0 10px}h1{font-size:23px}#head p{font-size:12.5px;line-height:1.35}
+#drop{padding:9px 4px}#drop b{font-size:20px}#drop span,#drop small,#sig,#r3,#sub,#name{display:none}
+#res{order:2;display:block}#res>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}#r2{font-size:22px}#r1::after{content:' →';color:var(--gold)}#res span{font-size:14px}#r4:not(.warn){display:none}
+#bar{order:3;margin:0}#bar div{width:100%;gap:0;border-bottom:1px solid #8a5a47}#bar button{flex:1;min-height:36px;padding:2px 0;margin-bottom:-1px}
+#view{order:4;flex:1}#pages img{width:100%;max-height:none}
+#how{order:5}.two{gap:8px}label.f{font-size:12.5px;gap:1px}#how select{min-height:40px;padding:4px 8px}.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.four button{padding:0;font-size:13px;min-height:38px;white-space:nowrap}.kf{grid-template-columns:auto 1fr;align-items:center;gap:10px!important}
+#act{order:6;margin:0;grid-template-columns:minmax(0,1fr) 104px}#print{min-height:56px;padding-block:4px}#pdf{padding:0}#bar button{font-size:15px}.solo #act{grid-template-columns:1fr}
+#foot{order:7;font-size:10.5px;line-height:1.3;text-align:center}#tabs{order:8;margin-inline:-14px}#low{order:9}#low>div{width:100%;padding:16px 14px 20px}
+.big #desk{display:block}.big #view{background:#1c0e0c;display:grid}
+}
+@media(max-width:600px) and (max-height:600px){main{gap:5px;padding-top:6px}#head p{display:none}#print{min-height:48px}#tabs button{min-height:42px}#low{bottom:43px}#how select,.four button{min-height:36px}#how{gap:5px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @page{size:A4 portrait;margin:0}
-@media print{body{background:#fff}#panel,#res,#bar,#wait,#busy{display:none!important}main,#pages{display:block;min-height:0}#desk{padding:0;background:none}#desk>*{max-width:none;margin:0}
-#pages img{width:210mm!important;height:296mm!important;box-shadow:none;break-inside:avoid}#pages img:not(:last-child){break-after:page}}
+@media print{html,body{height:auto}body{background:#fff;overflow:visible}#panel,#res,#bar,#wait,#busy,#low,#pg,#bigx,#note{display:none!important}main,#desk,#view,#pages{display:block!important;position:static!important;height:auto!important;min-height:0;overflow:visible!important;padding:0!important;background:none!important}
+#pages img{display:block!important;width:210mm!important;height:296mm!important;max-width:none!important;max-height:none!important;margin:0;box-shadow:none;break-inside:avoid}#pages img:not(:last-child){break-after:page}}
 </style>
 </head>
 <body>
 <main>
 <div id="panel">
-<h1>악보 조옮김</h1>
-<section><h2>악보 올리기</h2>
-<input type="file" id="file" multiple accept="image/*,.pdf,.musicxml,.mxl,.xml"><label for="file" id="drop"><b>악보 고르기</b><span>또는 여기에 끌어다 놓기</span><small>사진, PDF, MusicXML. 여러 장도 됩니다.</small></label>
-<p id="msg" role="alert"></p>
-<label class="f" id="partbox" hidden>파트<select id="part"></select></label></section>
+<div id="head"><div><h1>악보 조옮김</h1><p>조를 바꿔서 바로 인쇄하세요</p></div>
+<div><input type="file" id="file" multiple accept="image/*,.pdf,.musicxml,.mxl,.xml"><label for="file" id="drop"><b>악보 고르기</b><span>또는 여기에 끌어다 놓기</span><small>사진, PDF, MusicXML. 여러 장도 됩니다.</small></label></div></div>
+<div id="how">
+<label class="f" id="partbox" hidden>파트<select id="part"></select></label>
+<div class="two"><label class="f">지금 악보의 악기<select id="from"></select></label><label class="f">연주할 악기<select id="to"></select></label></div>
+<label class="f kf">바꿀 조<select id="key"></select></label>
+<div class="four"><button id="dn">반음 내림</button><button id="up">반음 올림</button><button id="od">옥타브 내림</button><button id="ou">옥타브 올림</button></div></div>
+<div id="act"><button id="print" disabled><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M9 13V4h16v9M9 25H4V13h26v12h-5"/><path d="M9 20h16v10H9zM12 24h10M12 27h7"/></svg><span>인쇄하기</span><small>A4 용지에 바로 나옵니다</small></button><small id="phow" hidden>인쇄하려면 PDF로 저장한 뒤 그 파일을 열어 Ctrl+P를 누르세요.</small><button id="pdf" disabled>PDF로 저장</button></div>
+<div id="foot">Uses <a href="https://github.com/liebharc/homr">homr (https://github.com/liebharc/homr)</a>, licensed under AGPL-3.0.</div>
+<nav id="tabs"><button aria-expanded="false">내 악보함</button><button aria-expanded="false">음표 크기·파일</button><button aria-expanded="false">도움말</button></nav>
+</div>
+<div id="desk"><div id="res"><div aria-live="polite"><span id="r1"></span><b id="r2"></b><span id="r3"></span><span id="r4"></span></div><svg id="sig" viewBox="0 0 6400 3050" aria-hidden="true"><defs><path id="gc" transform="scale(1,-1)" d="M441 -245c-23 -4 -48 -6 -76 -6c-59 0 -102 7 -130 20c-88 42 -150 93 -187 154c-26 44 -43 103 -48 176c0 6 -1 13 -1 19c0 54 15 111 45 170c29 57 65 106 110 148s96 85 153 127c-3 16 -8 46 -13 92c-4 43 -5 73 -5 89c0 117 16 172 69 257c34 54 64 82 89 82 c21 0 43 -30 69 -92s39 -115 41 -159v-15c0 -109 -21 -162 -67 -241c-13 -20 -63 -90 -98 -118c-13 -9 -25 -19 -37 -29l31 -181c8 1 18 2 28 2c58 0 102 -12 133 -35c59 -43 92 -104 98 -184c1 -7 1 -15 1 -22c0 -123 -87 -209 -181 -248c8 -57 17 -110 25 -162 c5 -31 6 -58 6 -80c0 -30 -5 -53 -14 -70c-35 -64 -88 -99 -158 -103c-5 0 -11 -1 -16 -1c-37 0 -72 10 -108 27c-50 24 -77 59 -80 105v11c0 29 7 55 20 76c18 28 45 42 79 44h6c49 0 93 -42 97 -87v-9c0 -51 -34 -86 -105 -106c17 -24 51 -36 102 -36c62 0 116 43 140 85 c9 16 13 41 13 74c0 20 -1 42 -5 67c-8 53 -18 106 -26 159zM461 939c-95 0 -135 -175 -135 -286c0 -24 2 -48 5 -71c50 39 92 82 127 128c40 53 60 100 60 140v8c-4 53 -22 81 -55 81h-2zM406 119l54 -326c73 25 110 78 110 161c0 7 0 15 -1 23c-7 95 -57 142 -151 142h-12 zM382 117c-72 -2 -128 -47 -128 -120v-7c2 -46 43 -99 75 -115c-3 -2 -7 -5 -10 -10c-70 33 -116 88 -123 172v11c0 68 44 126 88 159c23 17 49 29 78 36l-29 170c-21 -13 -52 -37 -92 -73c-50 -44 -86 -84 -109 -119c-45 -69 -67 -130 -67 -182v-13c5 -68 35 -127 93 -176 s125 -73 203 -73c25 0 50 3 75 9c-19 111 -36 221 -54 331z"/><path id="gs" transform="scale(1,-1)" d="M136 186v169h17v-164l44 14v-91l-44 -14v-165l44 12v-91l-44 -13v-155h-17v150l-76 -22v-155h-17v149l-43 -13v90l43 14v167l-43 -14v92l43 13v169h17v-163zM60 73v-167l76 22v168z"/><path id="gf" transform="scale(1,-1)" d="M20 110c32 16 54 27 93 27c26 0 35 -3 54 -13c13 -7 24 -20 27 -38l4 -25c0 -28 -16 -57 -45 -89c-23 -25 -39 -44 -65 -68l-88 -79v644h20v-359zM90 106c-32 0 -48 -10 -70 -29v-194c31 31 54 59 71 84c21 32 32 59 32 84c0 9 1 16 1 20c0 14 -3 21 -11 30l-8 3z"/></defs>
+<g class="o" stroke-width="16"><line x1="0" x2="2650" y1="1100" y2="1100"/><line x1="0" x2="2650" y1="1350" y2="1350"/><line x1="0" x2="2650" y1="1600" y2="1600"/><line x1="0" x2="2650" y1="1850" y2="1850"/><line x1="0" x2="2650" y1="2100" y2="2100"/><use href="#gc" x="100" y="1850"/><g id="so"></g></g>
+<g class="n" stroke-width="26"><line x1="2880" x2="3480" y1="1600" y2="1600"/><polyline points="3340,1460 3490,1600 3340,1740"/></g>
+<g class="n" stroke-width="16"><line x1="3750" x2="6400" y1="1100" y2="1100"/><line x1="3750" x2="6400" y1="1350" y2="1350"/><line x1="3750" x2="6400" y1="1600" y2="1600"/><line x1="3750" x2="6400" y1="1850" y2="1850"/><line x1="3750" x2="6400" y1="2100" y2="2100"/><use href="#gc" x="3850" y="1850"/><g id="sn"></g></g></svg></div><div id="bar"><span id="name"></span><div><button id="vp" aria-pressed="false" hidden>올린 사진</button><button id="vo" aria-pressed="false">원본</button><button id="vt" aria-pressed="true">조옮김</button><button id="big">크게 보기</button></div></div>
+<div id="view"><p id="wait">악보 그리는 도구를 불러오고 있습니다. 처음 한 번은 8MB 정도를 받아서 조금 걸립니다.</p><div id="busy" hidden><b id="bn">0%</b><div id="meter" role="progressbar" aria-label="악보 읽기" aria-valuemin="0" aria-valuemax="100"><i id="bar2"></i></div><p id="bt"></p><p id="bs"></p></div><div id="pages"></div><button id="bigx">닫기</button><div id="pg" hidden><button id="pp" aria-label="앞쪽">‹</button><output id="pn"></output><button id="pq" aria-label="다음 쪽">›</button></div><div id="note"><p id="msg" role="alert"></p><button id="mx">닫기</button></div></div></div>
+<div id="low"><div><button id="shut">닫기</button>
 <section id="lib"><h2>내 악보함</h2>
 <label class="f">곡 이름<span class="keep"><input id="title" type="text" maxlength="80" autocomplete="off"><button id="keep">저장</button></span></label>
 <ul id="shelf"></ul><small id="none">저장한 악보가 없습니다. 저장하면 다음에 바로 열 수 있습니다.</small>
 <p id="libmsg" role="status"></p>
 <details><summary>다른 기기로 옮기기, 백업</summary><p>저장한 악보는 지금 쓰는 기기의 이 브라우저에만 있습니다. 브라우저에서 사이트 데이터를 지우면 함께 지워지니, 가끔 백업해 두세요. 백업 파일을 다른 PC나 휴대폰에서 불러오면 그대로 옮겨집니다.</p><div class="two"><button id="out">백업 저장</button><span><input type="file" id="in" accept=".json,application/json"><label for="in" class="btn">백업 불러오기</label></span></div></details></section>
-<section><h2>어떻게 바꿀까요</h2>
-<div class="two"><label class="f">지금 악보의 악기<select id="from"></select></label><label class="f">연주할 악기<select id="to"></select></label></div>
-<label class="f">바꿀 조<select id="key"></select></label>
-<div class="two"><button id="dn">반음 내리기</button><button id="up">반음 올리기</button><button id="od">한 옥타브 내리기</button><button id="ou">한 옥타브 올리기</button></div></section>
-<section><h2>인쇄하고 저장하기</h2><button id="print" disabled>인쇄하기</button><small id="phow" hidden>인쇄하려면 PDF로 저장한 뒤 그 파일을 열어 Ctrl+P를 누르세요.</small><button id="pdf" disabled>PDF로 저장</button><button id="xml" disabled>MusicXML로 저장</button>
-<label class="f">음표 크기<select id="size"><option value="7.5">작게</option><option value="9" selected>보통</option><option value="11">크게</option></select></label></section>
+<section><h2>음표 크기와 파일</h2><label class="f">음표 크기<select id="size"><option value="7.5">작게</option><option value="9" selected>보통</option><option value="11">크게</option></select></label><button id="xml" disabled>MusicXML로 저장</button><small>MusicXML은 MuseScore 같은 악보 프로그램에서 고칠 수 있는 파일입니다.</small></section>
+<section id="help"><h2>도움말</h2>
+<details open><summary>인쇄하는 법</summary><p>악보 아래의 "인쇄하기"를 누르면 인쇄 창이 열립니다. 프린터를 고르면 A4 용지에 맞춰 나옵니다. 프린터가 없으면 "PDF로 저장"해서 나중에 인쇄하세요. 네이버 앱 안에서 인쇄 창이 열리지 않으면 크롬이나 삼성 인터넷, 사파리에서 열어 주세요.</p></details>
 <details><summary>사진을 잘 찍으려면</summary><ul><li>악보를 평평하게 펴고 바로 위에서 찍습니다.</li><li>밝은 곳에서, 손 그림자가 지지 않게 합니다.</li><li>한 쪽이 화면에 가득 차게, 오선이 또렷하게 나오도록 합니다.</li><li>여러 쪽은 한꺼번에 고르면 파일 이름 순서대로 이어집니다.</li></ul></details>
 <details><summary>읽지 못하는 것</summary><p>가사, 코드 이름, 연습 번호(A, B), 셈여림표는 읽지 못합니다. 손으로 쓴 악보는 틀리기 쉽습니다. 틀린 음은 MusicXML로 저장해 무료 프로그램 MuseScore에서 고칠 수 있습니다.</p></details>
-<div class="foot"><small>올린 악보와 저장한 악보는 이 브라우저 안에만 있고 다른 곳으로 보내지지 않습니다.</small>
-<small>Uses <a href="https://github.com/liebharc/homr">homr (https://github.com/liebharc/homr)</a>, licensed under AGPL-3.0. <a href="omr/NOTICE.md">사용한 공개 소프트웨어</a></small></div>
-</div>
-<div id="desk"><div id="res"><div aria-live="polite"><span id="r1"></span><b id="r2"></b><span id="r3"></span><span id="r4"></span></div><svg id="sig" viewBox="0 0 6400 3050" aria-hidden="true"><defs><path id="gc" transform="scale(1,-1)" d="M441 -245c-23 -4 -48 -6 -76 -6c-59 0 -102 7 -130 20c-88 42 -150 93 -187 154c-26 44 -43 103 -48 176c0 6 -1 13 -1 19c0 54 15 111 45 170c29 57 65 106 110 148s96 85 153 127c-3 16 -8 46 -13 92c-4 43 -5 73 -5 89c0 117 16 172 69 257c34 54 64 82 89 82 c21 0 43 -30 69 -92s39 -115 41 -159v-15c0 -109 -21 -162 -67 -241c-13 -20 -63 -90 -98 -118c-13 -9 -25 -19 -37 -29l31 -181c8 1 18 2 28 2c58 0 102 -12 133 -35c59 -43 92 -104 98 -184c1 -7 1 -15 1 -22c0 -123 -87 -209 -181 -248c8 -57 17 -110 25 -162 c5 -31 6 -58 6 -80c0 -30 -5 -53 -14 -70c-35 -64 -88 -99 -158 -103c-5 0 -11 -1 -16 -1c-37 0 -72 10 -108 27c-50 24 -77 59 -80 105v11c0 29 7 55 20 76c18 28 45 42 79 44h6c49 0 93 -42 97 -87v-9c0 -51 -34 -86 -105 -106c17 -24 51 -36 102 -36c62 0 116 43 140 85 c9 16 13 41 13 74c0 20 -1 42 -5 67c-8 53 -18 106 -26 159zM461 939c-95 0 -135 -175 -135 -286c0 -24 2 -48 5 -71c50 39 92 82 127 128c40 53 60 100 60 140v8c-4 53 -22 81 -55 81h-2zM406 119l54 -326c73 25 110 78 110 161c0 7 0 15 -1 23c-7 95 -57 142 -151 142h-12 zM382 117c-72 -2 -128 -47 -128 -120v-7c2 -46 43 -99 75 -115c-3 -2 -7 -5 -10 -10c-70 33 -116 88 -123 172v11c0 68 44 126 88 159c23 17 49 29 78 36l-29 170c-21 -13 -52 -37 -92 -73c-50 -44 -86 -84 -109 -119c-45 -69 -67 -130 -67 -182v-13c5 -68 35 -127 93 -176 s125 -73 203 -73c25 0 50 3 75 9c-19 111 -36 221 -54 331z"/><path id="gs" transform="scale(1,-1)" d="M136 186v169h17v-164l44 14v-91l-44 -14v-165l44 12v-91l-44 -13v-155h-17v150l-76 -22v-155h-17v149l-43 -13v90l43 14v167l-43 -14v92l43 13v169h17v-163zM60 73v-167l76 22v168z"/><path id="gf" transform="scale(1,-1)" d="M20 110c32 16 54 27 93 27c26 0 35 -3 54 -13c13 -7 24 -20 27 -38l4 -25c0 -28 -16 -57 -45 -89c-23 -25 -39 -44 -65 -68l-88 -79v644h20v-359zM90 106c-32 0 -48 -10 -70 -29v-194c31 31 54 59 71 84c21 32 32 59 32 84c0 9 1 16 1 20c0 14 -3 21 -11 30l-8 3z"/></defs>
-<g class="o" stroke-width="16"><line x1="0" x2="2650" y1="1100" y2="1100"/><line x1="0" x2="2650" y1="1350" y2="1350"/><line x1="0" x2="2650" y1="1600" y2="1600"/><line x1="0" x2="2650" y1="1850" y2="1850"/><line x1="0" x2="2650" y1="2100" y2="2100"/><use href="#gc" x="100" y="1850"/><g id="so"></g></g>
-<g class="n" stroke-width="26"><line x1="2880" x2="3480" y1="1600" y2="1600"/><polyline points="3340,1460 3490,1600 3340,1740"/></g>
-<g class="n" stroke-width="16"><line x1="3750" x2="6400" y1="1100" y2="1100"/><line x1="3750" x2="6400" y1="1350" y2="1350"/><line x1="3750" x2="6400" y1="1600" y2="1600"/><line x1="3750" x2="6400" y1="1850" y2="1850"/><line x1="3750" x2="6400" y1="2100" y2="2100"/><use href="#gc" x="3850" y="1850"/><g id="sn"></g></g></svg></div><div id="bar"><span id="name"></span><div><button id="vp" aria-pressed="false" hidden>올린 사진</button><button id="vo" aria-pressed="false">원본</button><button id="vt" aria-pressed="true">조옮김</button></div></div>
-<p id="wait">악보 그리는 도구를 불러오고 있습니다. 처음 한 번은 8MB 정도를 받아서 조금 걸립니다.</p><div id="busy" hidden><b id="bn">0%</b><div id="meter" role="progressbar" aria-label="악보 읽기" aria-valuemin="0" aria-valuemax="100"><i id="bar2"></i></div><p id="bt"></p><p id="bs"></p></div><div id="pages"></div></div>
+<small>올린 악보와 저장한 악보는 이 브라우저 안에만 있고 다른 곳으로 보내지지 않습니다. <a href="omr/NOTICE.md">사용한 공개 소프트웨어</a></small></section>
+</div></div>
 </main>
 <script src="transpose.js"></script>
 <script src="app.js"></script>
