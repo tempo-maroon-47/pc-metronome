@@ -1,7 +1,7 @@
 // 사진과 PDF를 그림으로 바꾸고 인식기에 넘긴다.
 const M={seg:'segnet_308-3296ccd40960f90ca6ab9c035cca945675d30a0f.onnx',num:'numbers_v1.onnx',enc:'encoder_pytorch_model_617-b37c78a93962ecd3b4d64c17c1e4e9452e695497.onnx',dec:'decoder_pytorch_model_617-b37c78a93962ecd3b4d64c17c1e4e9452e695497.onnx',pie:'staff_pieces_h1-165e413e0edb2d8d2486e2bface8f345e6641ec9.onnx',rel:'staff_relations_pdmx2-cc40992a36690003f7ed2bebe197016f19242fa6.onnx'};
 const at=f=>new URL(f,import.meta.url).href,MAX=20;
-let py,ortw,boot,from=0; // from: 준비가 끝났을 때의 진행률
+let py,pool=[],boot,from=0; // from: 준비가 끝났을 때의 진행률
 
 async function models(report){ // 한 번 받은 모델은 브라우저에 보관한다
   let store=null;try{store=await caches.open('omr-models-1')}catch{}
@@ -13,24 +13,42 @@ async function models(report){ // 한 번 받은 모델은 브라우저에 보�
     if(fresh){r=await fetch(u);if(!r.ok)throw Error('model '+r.status)}
     const rd=r.body.getReader(),parts=[];
     for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);sum+=value.length;report(first?'처음 한 번만 하는 준비 중':'악보 읽을 준비 중',from*Math.min(1,sum/total))}
-    const b=new Blob(parts);got[n]=new Uint8Array(await b.arrayBuffer());
+    const b=got[n]=new Blob(parts);
     if(fresh)try{await store?.put(u,new Response(b))}catch{}
   }));
   return got;
 }
+// 휴대폰은 메모리가 모자라면 화면째 닫히므로 일꾼 수를 아낀다
+const phone=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform);
+// (일꾼 둘이면 1.6GB, 하나 늘 때마다 0.35GB쯤). 브레이브처럼 기기 정보를 숨기는 브라우저가 있어 너무 적게는 잡지 않는다.
+const crew=()=>phone?(navigator.deviceMemory||4)>=8?3:2:Math.max(3,Math.min(navigator.hardwareConcurrency||4,6));
 async function start(report){
-  const ms=await models(report),bufs=Object.values(ms).map(x=>x.buffer),up=(k,v)=>{if(k==='boot')report('악보 읽을 준비 중',from+5*v)};
+  const ms=await models(report),raw=async n=>new Uint8Array(await ms[n].arrayBuffer()),little={};
   report('악보 읽을 준비 중',from);
-  py=new Worker(at('./py-worker.js'),{type:'module'});
-  if(!self.crossOriginIsolated||typeof SharedArrayBuffer==='undefined'){await ask({start:{models:ms}},up,bufs);from+=5;return} // 앱 안의 브라우저
-  const ctl=new SharedArrayBuffer(16),data=new SharedArrayBuffer(1<<24),c=new MessageChannel();
-  ortw=new Worker(at('./ort-worker.js'),{type:'module'});ortw.postMessage({models:ms,ctl,data,port:c.port1},[c.port1,...bufs]);
-  await ask({start:{ctl,data,port:c.port2}},up,[c.port2]);from+=5;
+  for(const n of[M.num,M.pie,M.rel])little[n]=await raw(n);
+  py=new Worker(at('./py-worker.js?v=2'),{type:'module'});
+  const blobs={[M.seg]:ms[M.seg],[M.enc]:ms[M.enc],[M.dec]:ms[M.dec]},n=self.OMR_CREW||crew();
+  pool=Array.from({length:n},()=>new Worker(at('./pool-worker.js?v=2'),{type:'module'}));
+  const ready=pool.map(w=>job(w,{blobs}));ready.forEach(p=>p.catch(()=>{}));
+  await ask({start:{models:little}},(k,v)=>{if(k==='boot')report('악보 읽을 준비 중',from+5*v)});from+=5;
+  await Promise.all(ready);
 }
 const ask=(m,on,tr=[])=>new Promise((ok,no)=>{
-  py.onmessage=e=>{const{k,v}=e.data;k==='done'||k==='ready'?ok(v):k==='error'?no(Error(v)):on(k,v)};
+  py.onmessage=e=>{const{k,v}=e.data;k==='done'?ok(v):k==='error'?no(Error(v)):on?.(k,v)};
   py.onerror=e=>no(Error(e.message||'worker'));py.postMessage(m,tr);
 });
+const glue=(fn,...args)=>ask({fn,args});
+const job=(w,m,tick,tr=[])=>new Promise((ok,no)=>{
+  w.onmessage=({data:d})=>d.tick?tick?.():d.err?no(Error(d.err)):ok(d.ok);w.onerror=e=>no(Error(e.message||'worker'));w.postMessage(m,tr);
+});
+async function share(jobs,run){ // 일감을 노는 일꾼에게 차례로 나눠 준다. 한 일꾼이 쓰러지면 빼고 남은 일꾼이 이어서 한다
+  const out=[],left=jobs.map((_,i)=>i);let bad;
+  await Promise.all([...pool].map(async w=>{
+    while(left.length){const i=left.shift();try{out[i]=await run(w,jobs[i],i)}catch(e){console.error(e);bad=e;left.push(i);w.terminate();pool=pool.filter(x=>x!==w);return}}
+  }));
+  if(left.length){if(!pool.length)throw bad;for(const i of left.splice(0))out[i]=await run(pool[0],jobs[i],i)}
+  return out;
+}
 
 const png=c=>new Promise(r=>c.toBlob(r,'image/png'));
 function canvas(w,h){const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);return[c,g]}
@@ -50,21 +68,30 @@ async function toPages(files,report){
   }
   return out;
 }
+const stop=()=>{boot=null;py?.terminate();pool.forEach(w=>w.terminate());pool=[]};
 export async function readScore(files,report){
   const pages=await toPages(files,report);
-  try{await(boot??=start(report))}catch(e){boot=null;py?.terminate();ortw?.terminate();throw e}
-  // 한 쪽의 시간은 대략 오선 찾기 4, 음표 읽기 6. 한 줄에서 음표를 몇 개 읽을지는 미리 알 수 없어 갈수록 천천히 찬다.
-  const base=from;from=0;
-  let pg=0,st=0,of=0,seg=0,segs=0,dec=0;const pct=()=>base+(100-base)*(pg+(of?.4+.6*Math.min(1,(Math.max(0,st-1)+(st?.1+.9*(1-Math.exp(-dec/30)):0))/of):.38*Math.max(0,seg-1)/(segs||seg||1)))/n;const n=pages.length,head=()=>n>1?`${pg+1}/${n}쪽, `:'';
-  const bytes=await Promise.all(pages.map(async b=>new Uint8Array(await b.arrayBuffer())));
-  const res=await ask({pages:bytes},(k,v)=>{
-    if(k==='page'){pg=v;st=of=seg=segs=dec=0;report(head()+'사진 살펴보는 중',pct())}
-    if(k==='segs')segs=v;
-    if(k==='staffs'){of=v;report(head()+`오선 ${v}줄을 찾았습니다`,pct())}
-    if(k==='tick'&&v===M.seg){seg++;report(head()+'오선 찾는 중',pct())}
-    if(k==='tick'&&v===M.enc){st++;dec=0}
-    if(k==='tick'&&(v===M.enc||v===M.dec)&&st){if(v===M.dec)dec++;report(head()+`음표 읽는 중, ${Math.min(st,of||st)}/${of||st}줄`,pct())}
-  },bytes.map(b=>b.buffer));
+  try{await(boot??=start(report))}catch(e){stop();throw e}
+  // 한 쪽의 시간은 대략 오선 찾기 3, 음표 읽기 7. 한 줄에 음표가 몇 개일지는 미리 알 수 없어 갈수록 천천히 찬다.
+  const base=from,n=pages.length;from=0;let res;
+  const now=(p,part,s)=>report((n>1?`${p+1}/${n}쪽, `:'')+s,base+(100-base)*(p+part)/n);
+  try{
+    const bytes=await Promise.all(pages.map(async b=>new Uint8Array(await b.arrayBuffer())));
+    await ask({fn:'begin',args:[bytes]},null,bytes.map(b=>b.buffer));
+    for(let p=0;p<n;p++){
+      now(p,0,'사진 살펴보는 중');
+      const W=320*320,x=await glue('windows',p),bits=[];for(let i=0;i<x.length;i+=2*W)bits.push(x.slice(i,i+2*W));
+      let d=0;const got=await share(bits,async(w,b)=>{const o=await job(w,{kind:'seg',x:b,seg:M.seg,enc:M.enc,dec:M.dec,save:phone});now(p,.02+.26*++d/bits.length,'오선 찾는 중');return o.r});
+      const mask=new Uint8Array(x.length);got.forEach((r,i)=>mask.set(r,i*2*W));
+      const L=256*1280,s=await glue('staves',p,mask),rows=[];for(let i=0;i<s.length;i+=L)rows.push(s.slice(i,i+L));
+      if(!rows.length)continue;
+      const seen=rows.map(()=>0);d=0;const tell=()=>now(p,.3+.68*seen.reduce((a,b)=>a+b,0)/rows.length,`음표 읽는 중, ${d}/${rows.length}줄`);
+      now(p,.3,`오선 ${rows.length}줄을 찾았습니다`);
+      const ans=await share(rows,async(w,r,i)=>{let k=0;const o=await job(w,{kind:'staff',x:r,seg:M.seg,enc:M.enc,dec:M.dec,save:phone,depth:8,heads:8,dim:512,max:608,eos:2},()=>{seen[i]=.95*(1-Math.exp(-++k/45));tell()});seen[i]=1;d++;tell();return o});
+      await glue('finish',p,ans);
+    }
+    res=await glue('read');
+  }catch(e){stop();throw e}
   if(!res)throw Error('!악보를 찾지 못했습니다. 오선이 또렷하게 보이도록 밝은 곳에서 다시 찍어 주세요.');
   report('악보 그리는 중',100);
   return{...JSON.parse(res),pages};

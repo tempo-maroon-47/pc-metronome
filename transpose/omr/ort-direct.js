@@ -1,5 +1,5 @@
-// 네이버 앱 같은 앱 안의 브라우저는 공유 메모리를 막아 둔다. 그런 곳에서는 파이썬과 같은 작업자 안에서
-// 인식 모델을 한 가닥으로 바로 실행한다. 주고받는 형식은 ort-worker.js와 같다.
+// 인식 모델을 그 작업자 안에서 한 가닥으로 바로 실행한다. 공유 메모리를 막아 둔 앱 안의 브라우저에서도 된다.
+// 빠르게 하는 일은 작업자를 여럿 띄워서 한다(pool-worker.js).
 import factory from './ort/ort-wasm-simd-threaded.mjs';
 const TYPE={float32:1,uint8:2,int8:3,int32:6,int64:7,bool:9},NAME=Object.fromEntries(Object.entries(TYPE).map(([k,v])=>[v,k])),SIZE={float32:4,uint8:1,int8:1,int32:4,int64:8,bool:1};
 export async function direct(models){
@@ -57,11 +57,15 @@ export async function direct(models){
     const h=new TextEncoder().encode(JSON.stringify(head)),b=new Uint8Array(8+h.length+chunks.reduce((a,c)=>a+c.length,0));
     new DataView(b.buffer).setUint32(0,h.length,true);b.set(h,8);let p=8+h.length;for(const c of chunks){b.set(c,p);p+=c.length}return b;
   }
-  return m=>{
+  const call=m=>{
     try{
       if(m.op==='get'){const r=look(ten.get(m.id));return pack([{type:r.type,dims:r.dims}],[r.bytes])}
       if(m.op==='load'){const s=open(m.model);return pack({in:s.in,out:s.out},[])}
       return pack(...run(m));
     }catch(e){return pack({error:String(e?.message||e)},[])}
   };
+  call.run=run;
+  call.free=ids=>{for(const i of ids){const t=ten.get(i);if(t){M._OrtReleaseTensor(t);ten.delete(i)}}};
+  call.close=n=>{if(ses[n]){M._OrtReleaseSession(ses[n].h);delete ses[n]}};
+  return call;
 }

@@ -93,12 +93,12 @@ function drawTray(){
 }
 async function read(fs){ // 사진과 PDF에서 음표를 읽는다
   if(window.claude?.use)throw Error('이 미리보기 화면에서는 사진과 PDF를 읽을 수 없습니다. 이 주소에서 열어 주세요.\n'+HOME);
-  busy=true;const t0=Date.now(),slow=!window.crossOriginIsolated;let lock=null;navigator.wakeLock?.request('screen').then(l=>busy?lock=l:l.release()).catch(()=>{}); // 읽는 동안 휴대폰 화면이 꺼지지 않게
+  busy=true;const t0=Date.now(),slow=TOUCH;let lock=null;navigator.wakeLock?.request('screen').then(l=>busy?lock=l:l.release()).catch(()=>{}); // 읽는 동안 휴대폰 화면이 꺼지지 않게
   let what='준비하는 중',pct=0;
-  const show=()=>{const n=Math.floor(pct);$('bn').textContent=n+'%';$('bar2').style.width=pct+'%';$('meter').setAttribute('aria-valuenow',n);$('bt').textContent=what;$('bs').textContent=`${Math.floor((Date.now()-t0)/1000)}초 지남. ${what.startsWith('처음')?'와이파이에서 하는 것이 좋습니다(약 150MB). 다음부터는 바로 읽습니다.':slow?'한 쪽에 몇 분 걸릴 수 있습니다. 이 화면을 켜 둔 채 기다려 주세요.':'한 쪽에 1분 안팎 걸립니다.'}`};
+  const show=()=>{const n=Math.floor(pct);$('bn').textContent=n+'%';$('bar2').style.width=pct+'%';$('meter').setAttribute('aria-valuenow',n);$('bt').textContent=what;$('bs').textContent=`${Math.floor((Date.now()-t0)/1000)}초 지남. ${what.startsWith('처음')?'와이파이에서 하는 것이 좋습니다(약 150MB). 다음부터는 바로 읽습니다.':slow?'한 쪽에 1분 안팎 걸립니다. 이 화면을 켜 둔 채 기다려 주세요.':'한 쪽에 30초 안팎 걸립니다.'}`};
   $('busy').hidden=false;$('pages').hidden=true;sheet(-1);$('big').hidden=$('pg').hidden=true;$('drop').disabled=true;show();const tm=setInterval(show,1000);
   try{
-    const R=await import('./omr/reader.js'),{xml,pages:shots,lost,skipped}=await R.readScore(fs,(s,p=pct)=>{what=s;pct=Math.max(pct,Math.min(100,p));show()});
+    const R=await import('./omr/reader.js?v=2'),{xml,pages:shots,lost,skipped}=await R.readScore(fs,(s,p=pct)=>{what=s;pct=Math.max(pct,Math.min(100,p));show()});
     const d=parse(xml),n=fs[0].name.replace(/\.[^.]+$/,'');
     file=/^(img|dsc|pxl|kakaotalk|screenshot|스크린샷|캡처|scan|image|photo|\d)/i.test(n)?'악보':n;
     let w=kid(d.documentElement,'work');if(!w){w=d.createElement('work');d.documentElement.prepend(w)}
@@ -192,17 +192,28 @@ function refresh(){
   draw();
 }
 
-let at=0;
+let at=0,wides=[];
 function page(d=0){ // 한 번에 한 쪽씩 보여 준다. 인쇄할 때는 모든 쪽이 나온다
-  const im=[...$('pages').children],n=im.length;at=Math.max(0,Math.min(n-1,at+d));
-  im.forEach((x,i)=>x.classList.toggle('cur',i===at));$('pn').textContent=`${at+1}/${n}쪽`;
+  const im=[...$('pages').querySelectorAll('img:not(.pap)')],n=im.length,w=im[0]?.className.includes('scr');at=Math.max(0,Math.min(n-1,at+d));
+  im.forEach((x,i)=>x.classList.toggle('cur',i===at));$('pn').textContent=`${at+1}/${n}${w?'':'쪽'}`;
   $('pp').disabled=!at;$('pq').disabled=at>=n-1;$('pg').hidden=busy||n<2;$('big').hidden=busy||!n;if(d)$('pages').scrollTo(0,0);
 }
 function sheet(i){ // 악보함, 파일, 도움말을 아래에서 올라오는 창으로 연다
   [...document.querySelectorAll('#low section')].forEach((x,j)=>x.classList.toggle('open',i===j));
   [...$('tabs').children].forEach((x,j)=>x.setAttribute('aria-expanded',i===j));document.body.classList.toggle('sheet',i>=0);
 }
-function big(on){document.body.classList.toggle('big',on);}
+function big(on){document.body.classList.toggle('big',on);fit()}
+// PC처럼 넓은 화면에서는 A4 한 장을 통째로 줄여 보여 주면 음표가 너무 작다. 줄 나눔은 종이와 똑같이 두고
+// 화면 높이에 들어갈 만큼만 끊어서 폭 가득 보여 준다. 인쇄와 PDF는 A4 그대로다(.pap).
+const WIDE=matchMedia('(min-width:601px)');let shape=0,fitT;
+function room(){
+  if(!WIDE.matches)return 0;
+  const r=$('pages').getBoundingClientRect(),d=view==='t'?out:src;if(!r.width||!r.height||!d)return 0;
+  const st=[...d.querySelectorAll('part')].reduce((a,p)=>a+Math.max(1,...[...p.querySelectorAll('staves')].map(x=>+x.textContent||1)),0);
+  return Math.min(2970,Math.max(Math.round(2100*r.height/r.width),500,240+st*270));
+}
+function fit(){clearTimeout(fitT);fitT=setTimeout(()=>{if(!busy&&view!=='p'&&Math.abs(room()-shape)>20)draw()},150)}
+addEventListener('resize',fit);
 function draw(){
   if(!src||!tk&&view!=='p')return;
   const my=++job;
@@ -214,11 +225,15 @@ function draw(){
       tk.setOptions({pageWidth:2100,pageHeight:2970,pageMarginLeft:110,pageMarginRight:110,pageMarginTop:110,pageMarginBottom:110,unit:+$('size').value,scale:100,breaks:'auto',footer:'none',header:'auto',svgViewBox:true});
       // Verovio는 첫 마디부터 여러 마디 쉼이면 음자리표를 한 번 더 그린다. 묶음을 나눠 주면 그러지 않는다.
       if(!tk.loadData(new XMLSerializer().serializeToString(view==='t'?out:marked(src)).replace(/(<\/clef>)(\s*<measure-style>)/,'$1</attributes><attributes>$2')))throw 0;
+      const flat=(s,h)=>URL.createObjectURL(new Blob([s.replace(/<svg /,`<svg width="2100" height="${h}" `).replace(/(<svg width="2100" height="\d+"[^>]*?) width="[^"]*" height="[^"]*"/,'$1')],{type:'image/svg+xml'}));
       const svg=Array.from({length:tk.getPageCount()},(_,i)=>tk.renderToSVG(i+1));
       if(!svg.length)throw 0;
-      for(const p of pages)URL.revokeObjectURL(p.url);
-      pages=svg.map(s=>{const t=s.replace(/<svg /,'<svg width="2100" height="2970" ').replace(/(<svg width="2100" height="2970"[^>]*?) width="[^"]*" height="[^"]*"/,'$1');return{url:URL.createObjectURL(new Blob([t],{type:'image/svg+xml'}))}});
-      $('pages').replaceChildren(...pages.map((p,i)=>{const im=new Image();im.src=p.url;im.width=2100;im.height=2970;im.style.height='auto';im.alt=`${file} ${view==='t'?'조옮김한 악보':'원본 악보'} ${i+1}쪽`;return im}));page();
+      for(const p of[...pages,...wides])URL.revokeObjectURL(p.url);
+      pages=svg.map(s=>({url:flat(s,2970)}));
+      shape=room();wides=[];
+      if(shape){tk.setOptions({pageHeight:shape,pageMarginTop:60,pageMarginBottom:40});tk.redoLayout();wides=Array.from({length:tk.getPageCount()},(_,i)=>({url:flat(tk.renderToSVG(i+1),shape)}))}
+      $('pages').replaceChildren(...pages.map((p,i)=>{const im=new Image();im.src=p.url;im.width=2100;im.height=2970;im.style.height='auto';if(shape)im.className='pap';im.alt=`${file} ${view==='t'?'조옮김한 악보':'원본 악보'} ${i+1}쪽`;return im}),...wides.map((p,i)=>{const im=new Image();im.src=p.url;im.className='scr';im.alt=`${file} ${view==='t'?'조옮김한 악보':'원본 악보'} ${i+1}번째 화면`;return im}));page();
+      const a4=document.querySelector('#print small');if(a4)a4.textContent=`A4 ${pages.length}장으로 나옵니다`;
       $('wait').hidden=true;$('print').disabled=$('pdf').disabled=$('xml').disabled=false;
     }catch{$('pages').replaceChildren();$('wait').hidden=false;$('wait').textContent='이 악보를 그리지 못했습니다. MuseScore에서 열어 MusicXML로 다시 내보낸 뒤 올려 보세요.'}
   },20);

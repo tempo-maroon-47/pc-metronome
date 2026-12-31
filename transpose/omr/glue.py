@@ -56,7 +56,6 @@ class InferenceSession:
     def io_binding(self):
         return _Binding()
     def _run(self, feeds, out):
-        bridge.tick(self.model)
         fs = []
         for n, v in feeds.items():
             if v.id:
@@ -104,43 +103,152 @@ for _p in (number_recognition.model_path, staff_relations.model_path, staff_rela
     os.makedirs(os.path.dirname(_p), exist_ok=True)
     open(_p, 'a').close()
 
-_parse = H.parse_staffs
-def parse_staffs(debug, multi, *a, **k):
-    bridge.staffs(sum(len(m.staffs) for m in multi))
-    return _parse(debug, multi, *a, **k)
-H.parse_staffs = parse_staffs
-
-# 오선을 찾을 때 그림을 몇 묶음으로 나눠 보는지 알려 진행률을 계산하게 한다
+# 오래 걸리는 두 계산(사진 조각 가려내기, 오선 한 줄 읽기)은 자바스크립트 쪽 여러 작업자가 나눠서 한다.
+# homr는 그 자리에서 답을 기다리므로, 필요한 그림을 모은 뒤 멈추고(Need) 답을 받아 처음부터 다시 부른다.
+# 앞에서 한 일은 쪽마다 적어 두어 두 번 하지 않는다.
 import homr.segmentation.inference_segnet as _seg
-_inference = _seg.inference
-def inference(image, *a, **k):
-    try: # 진행률 계산이 잘못되어도 인식은 계속한다
-        win = k['win_size']
-        step = k['step_size'] if k['step_size'] > 0 else win // 2
-        h, w = image.shape[:2]
-        n = len(range(0, max(h, win), step)) * len(range(0, max(w, win), step))
-        bridge.segs(-(-n // k['batch_size']))
-    except Exception:
-        pass
-    return _inference(image, *a, **k)
+import homr.staff_parsing as _sp
+import homr.staff_parsing_tromr as _tr
+from homr.transformer import decoder_inference as _dec
+from homr.transformer.configs import Config
+from homr.transformer.staff2score import _transform
+
+class Need(Exception):
+    pass
+
+_conf = Config()
+_inv = [{v: k for k, v in d.items()} for d in (_conf.rhythm_vocab, _conf.pitch_vocab, _conf.lift_vocab,
+        _conf.articulation_vocab, _conf.slur_vocab, _conf.position_vocab)]
+_page = None
+_pages = []
+
+class Page:
+    def __init__(self, i):
+        self.i, self.masks, self.detected, self.repaired = i, None, None, None
+        self.prepared, self.images, self.answers, self.k, self.file = {}, [], None, 0, None
+
+def inference(image_org, use_gpu_inference, batch_size, step_size, win_size):
+    p = _page
+    h, w = image_org.shape[:2]
+    if step_size < 0:
+        step_size = win_size // 2
+    if p.masks is None:
+        gray = image_org[np.newaxis]
+        wins, keep = [], []
+        for y0 in range(0, max(h, win_size), step_size):
+            for x0 in range(0, max(w, win_size), step_size):
+                a = _seg.extract_patch(gray, min(y0, h - win_size), min(x0, w - win_size), win_size)[0]
+                keep.append(_ink(a))
+                if keep[-1]:
+                    wins.append(a)
+        p.keep, p.win = keep, win_size
+        p.windows = np.stack(wins) if wins else np.zeros((0, win_size, win_size), np.uint8)
+        raise Need()
+    blank, it = np.zeros((win_size, win_size), np.int64), iter(p.masks)
+    data = [next(it).astype(np.int64) if k else blank for k in p.keep]
+    m = _seg.merge_patches(data, (h, w), win_size, step_size)
+    p.masks = p.windows = None
+    pick = lambda n: (m == n).astype(np.uint8)
+    return pick(4), pick(5), pick(1), pick(2), pick(3)
+
+def _ink(a): # 아무것도 없는 조각은 볼 필요가 없다
+    return int(a.max()) - int(a.min()) > 40
+
 _seg.inference = inference
 
-def read(n):
-    cfg = H.ProcessingConfig(False, False, False, False, -1, False, False, False, False)
-    args = H.XmlGeneratorArguments(False, None, None)
-    files, times = [], None
-    for i in range(n):
-        bridge.page(i)
-        try:
-            x = H.process_image(f'/w/p{i}.png', cfg, args, times)
-        except H.NoStaffDetectedError:
-            continue
-        files.append(x)
-        times = H.last_time_signatures(H.ET.parse(x).getroot())
+_detect = H.detect_staffs_in_image
+def detect(path, config):
+    if _page.detected is None:
+        _page.detected = _detect(path, config)
+    return _page.detected
+H.detect_staffs_in_image = detect
+
+_repair = H.repair_systems
+def repair(debug, staffs):
+    if _page.repaired is None:
+        _page.repaired = _repair(debug, staffs)
+    return _page.repaired
+H.repair_systems = repair
+
+_prepare = _sp.prepare_staff_image
+def prepare(debug, index, staff, image, regions):
+    if index not in _page.prepared:
+        _page.prepared[index] = _prepare(debug, index, staff, image, regions=regions)
+    return _page.prepared[index]
+_sp.prepare_staff_image = prepare
+
+_one = _sp.parse_staff_image
+def one(debug, index, staff, image, regions, config, *a, **k):
+    if _page.answers is None:
+        _page.images.append(_transform(image=prepare(debug, index, staff, image, regions)[0]))
+        return []
+    return _one(debug, index, staff, image, regions, config, *a, **k)
+_sp.parse_staff_image = one
+
+_parse = H.parse_staffs
+def parse_staffs(*a, **k):
+    r = _parse(*a, **k)
+    if _page.answers is None:
+        raise Need()
+    return r
+H.parse_staffs = parse_staffs
+
+class Reader: # homr의 Staff2Score 자리. 작업자들이 읽어 둔 답을 차례로 내준다
+    def predict(self, image):
+        sym, att, dims = _page.answers[_page.k]
+        _page.k += 1
+        att = np.frombuffer(bytes(att), np.float32).reshape([len(sym), *dims]) if len(sym) else []
+        word = lambda i, t: _dec.detokenize(np.array([[t]]), _inv[i])[0]
+        return [_dec.EncodedSymbol(rhythm=word(0, r), pitch=word(1, p), lift=word(2, l), articulation=word(3, a),
+                                   slur=word(4, s), position=word(5, q), coordinates=c)
+                for (r, p, l, a, s, q), c in zip(sym, att)]
+_tr.inference = Reader()
+
+_cfg = H.ProcessingConfig(False, False, False, False, -1, False, False, False, False)
+_args = H.XmlGeneratorArguments(False, None, None)
+
+def _go(i, times=None):
+    """끝까지 갔으면 True, 답이 더 필요하면 False, 악보가 없으면 None"""
+    global _page
+    _page = _pages[i]
+    try:
+        _page.file = H.process_image(f'/w/p{i}.png', _cfg, _args, times)
+        return True
+    except Need:
+        return False
+    except H.NoStaffDetectedError:
+        return None
+
+def begin(n):
+    _pages[:] = [Page(i) for i in range(n)]
+
+def windows(i): # 가려낼 사진 조각들
+    _go(i)
+    return _pages[i].windows.reshape(-1)
+
+def staves(i, masks): # 조각의 답을 받아 오선을 찾고, 읽을 줄들을 돌려준다
+    p = _pages[i]
+    p.masks = np.frombuffer(bytes(masks), np.uint8).reshape(-1, p.win, p.win)
+    if _go(i) is None:
+        return np.zeros(0, np.float32)
+    r = np.concatenate([x.reshape(-1) for x in p.images]) if p.images else np.zeros(0, np.float32)
+    p.images = []
+    return r
+
+def finish(i, answers): # 줄마다 읽은 답을 받아 그 쪽의 악보를 만든다
+    p = _pages[i]
+    p.answers, p.k = [(a['sym'], a['r'], a['ad']) for a in answers], 0
+    before = next((q.file for q in reversed(_pages[:i]) if q.file), None)
+    _go(i, H.last_time_signatures(H.ET.parse(before).getroot()) if before else None)
+    f, _pages[i] = p.file, Page(i)
+    _pages[i].file = f
+
+def read():
+    files = [p.file for p in _pages if p.file]
     if not files:
         return ''
     notes = lambda r: sum(1 for _ in r.iter('pitch'))
     before = sum(notes(H.ET.parse(f).getroot()) for f in files)
     root = H.ET.parse(files[0]).getroot() if len(files) == 1 else H.process_concat(files)[0]
     # 쪽마다 파트 수가 다르면 합칠 때 음이 빠질 수 있어 개수를 견준다
-    return json.dumps(dict(xml=H.ET.tostring(root, encoding='unicode'), lost=before - notes(root), skipped=n - len(files)))
+    return json.dumps(dict(xml=H.ET.tostring(root, encoding='unicode'), lost=before - notes(root), skipped=len(_pages) - len(files)))
