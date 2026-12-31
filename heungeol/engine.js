@@ -49,22 +49,23 @@
   const pct = (a, p) => { const b = Float32Array.from(a).sort(); return b.length ? b[Math.floor((b.length - 1) * p)] : 0; };
 
   // 전체 녹음을 10ms 단위 음높이·세기로
-  async function track(pcm, rate, onProgress) {
-    const x = resample(pcm, rate);
+  // hi: 클라리넷·플루트의 높은 음까지 듣는다. 두 배 촘촘히 읽어 한 옥타브 낮은 소리처럼 다룬 뒤 되돌린다
+  async function track(pcm, rate, onProgress, hi) {
+    const z = hi ? 2 : 1, x = resample(pcm, rate / z);
     // 아주 낮은 웅웅거림 제거
     let px = 0, py = 0; for (let i = 0; i < x.length; i++) { const v = x[i]; py = 0.97 * (py + v - px); px = v; x[i] = py; }
-    const n = Math.max(0, Math.floor((x.length - WIN - TMAX - 2) / HOP));
+    const n = Math.max(0, Math.floor((x.length - WIN - TMAX - 2) / HOP / z));
     const midi = new Float32Array(n), conf = new Float32Array(n), rms = new Float32Array(n);
     let last = Date.now();
     for (let f = 0; f < n; f++) {
-      const at = f * HOP; let e = 0;
+      const at = f * HOP * z; let e = 0;
       const c = at + ((WIN + TMAX) >> 1); // 분석 창의 가운데 20ms
-      for (let i = c - 130; i < c + 130; i++) e += x[i] * x[i];
-      rms[f] = Math.sqrt(e / 260);
-      if (rms[f] > 0.0008) { const y = yin(x, at); midi[f] = y.midi; conf[f] = y.conf; } else conf[f] = 1;
+      for (let i = Math.max(0, c - 130 * z), k = Math.min(x.length, c + 130 * z); i < k; i++) e += x[i] * x[i];
+      rms[f] = Math.sqrt(e / 260 / z);
+      if (rms[f] > 0.0008) { const y = yin(x, at); midi[f] = y.midi + (hi ? 12 : 0); conf[f] = y.conf; } else conf[f] = 1;
       if (Date.now() - last > 40) { onProgress && onProgress(f / n); await new Promise(r => setTimeout(r)); last = Date.now(); }
     }
-    return { midi, conf, rms, t0: (WIN + TMAX) / 2 / SR, dt: HOP / SR };
+    return { midi, conf, rms, hi, t0: (WIN + TMAX) / 2 / SR / z, dt: HOP / SR };
   }
 
   // 음높이 곡선 → 음표 조각 [{t, end, midi}] (초)
@@ -92,7 +93,7 @@
       }
       const c = m.slice(a, b);
       for (let i = a; i < b; i++) m[i] = median(c.subarray(Math.max(0, i - a - 3), i - a + 4));
-      if (Math.abs(rm - mid) > 17) { const o = rm > mid ? -12 : 12; for (let i = a; i < b; i++) m[i] += o; }
+      if (Math.abs(rm - mid) > (tr.hi ? 26 : 17)) { const o = rm > mid ? -12 : 12; for (let i = a; i < b; i++) m[i] += o; }
     }
     // 부르는 사람의 기준음이 살짝 높거나 낮은 정도
     let sx = 0, sy = 0;
