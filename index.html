@@ -126,7 +126,7 @@ h1{grid-area:h;font-size:20px;align-self:end;color:var(--soft)}.tempo{grid-area:
 <section><h2>내 곡 설정</h2>
 <form class="row" id="save" style="flex-wrap:nowrap"><input id="name" maxlength="40" placeholder="곡 이름" aria-label="곡 이름" style="flex:1"><button>저장</button></form>
 <p id="none">지금의 빠르기와 박자를 곡 이름으로 저장해 두고 한 번에 불러오세요.</p><ul id="list"></ul><button id="undo" hidden>삭제 취소</button></section>
-<section><h2>오늘 연습</h2><p class="num" id="today"></p><div id="week"></div><small>재생한 시간만 셉니다. 곡 설정과 기록은 이 브라우저에만 저장됩니다. 버전 5</small></section>
+<section><h2>오늘 연습</h2><p class="num" id="today"></p><div id="week"></div><small>재생한 시간만 셉니다. 곡 설정과 기록은 이 브라우저에만 저장됩니다. 버전 6</small></section>
 </div></div>
 <script>
 {
@@ -211,10 +211,14 @@ function pump(){
 }
 // 네이버 앱처럼 화면을 닫고도 닫혔다고 알리지 않는 곳이 있다. 화면이 1.2초 넘게 그려지지 않으면 닫힌 것으로 보고 멈춘다.
 const phone=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform);
-let blank=0,beat=0;
+// 다른 화면이 위를 덮어 1.5초 넘게 초점을 잃어도 마찬가지다. 목록에서 고르는 중에는 원래 초점이 옮겨 가므로 뺀다.
+let blank=0,beat=0,had=false,away=0;
 function tick(){
   const n=performance.now();if(n-beat>=20){beat=n;blank++}
-  if(on&&go&&phone&&blank>40)return quiet();
+  if(on&&go&&phone){
+    if(document.hasFocus()){had=true;away=0}else if(had&&!document.activeElement?.matches('select,input')){away||=n}else away=0;
+    if(blank>40||away&&n-away>1500){away=0;return quiet()}
+  }
   pump();
 }
 let clock;
@@ -238,13 +242,16 @@ const quiet=()=>{if(on){toggle();ctx?.suspend().catch(()=>{})}};
 let others;try{others=new BroadcastChannel(KEY);others.onmessage=quiet}catch{}
 const alone=()=>others?.postMessage(0);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&phone)quiet();else awake()});
+// 휴대폰에서 뒤로 가기: 앱이 이 화면을 뒤에 남겨 두더라도 소리는 그 자리에서 멈추고, 이어서 이전 화면으로 간다
+const mark=()=>{if(phone&&!history.state?.beat)try{history.pushState({beat:1},'')}catch{}};
+addEventListener('popstate',()=>{if(phone&&!history.state?.beat){quiet();history.back()}});
 addEventListener('pagehide',quiet);document.addEventListener('freeze',quiet);alone();
 async function toggle(){
   if(on){on=go=false;lock?.release();lock=null;run++;if(live){bus.gain.value=0;bus.disconnect()}live=false;$('msg').textContent='';$('play').textContent='시작';$('rod').removeAttribute('transform');for(const b of $('beats').children)b.classList.remove('on');store();drawLog();return}
-  on=true;const my=++run;$('play').textContent='정지';awake();alone();
+  on=true;const my=++run;$('play').textContent='정지';awake();alone();mark();
   await Promise.race([wake(my),wait(250)]); // 보통은 이 안에 소리가 준비되어 첫 박부터 들린다
   if(my!==run)return;
-  pos=bar=0;q=[];cur=null;next=T()+.08;last=saved=performance.now();go=true;blank=0;pump();frame(my);
+  pos=bar=0;q=[];cur=null;next=T()+.08;last=saved=performance.now();go=true;blank=away=0;had=false;pump();frame(my);
 }
 function tap(){
   const t=performance.now();if(taps.length&&t-taps.at(-1)>2500)taps=[];
