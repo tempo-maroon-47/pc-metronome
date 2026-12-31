@@ -66,10 +66,10 @@ async function open(list){
 }
 async function read(fs){ // 사진과 PDF에서 음표를 읽는다
   if(window.claude?.use)throw Error('이 미리보기 화면에서는 사진과 PDF를 읽을 수 없습니다. 이 주소에서 열어 주세요.\n'+HOME);
-  if(!window.crossOriginIsolated||typeof SharedArrayBuffer==='undefined')throw Error('악보 인식을 준비하지 못했습니다. 페이지를 새로고침한 뒤 다시 올려 주세요. 시크릿 창에서는 안 될 수 있습니다.');
   fs.sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));
-  busy=true;const t0=Date.now();let what='준비하는 중',pct=0;
-  const show=()=>{const n=Math.floor(pct);$('bn').textContent=n+'%';$('bar2').style.width=pct+'%';$('meter').setAttribute('aria-valuenow',n);$('bt').textContent=what;$('bs').textContent=`${Math.floor((Date.now()-t0)/1000)}초 지남. ${what.startsWith('처음')?'와이파이에서 하는 것이 좋습니다(약 150MB). 다음부터는 바로 읽습니다.':'한 쪽에 1분 안팎 걸립니다.'}`};
+  busy=true;const t0=Date.now(),slow=!window.crossOriginIsolated;let lock=null;navigator.wakeLock?.request('screen').then(l=>busy?lock=l:l.release()).catch(()=>{}); // 읽는 동안 휴대폰 화면이 꺼지지 않게
+  let what='준비하는 중',pct=0;
+  const show=()=>{const n=Math.floor(pct);$('bn').textContent=n+'%';$('bar2').style.width=pct+'%';$('meter').setAttribute('aria-valuenow',n);$('bt').textContent=what;$('bs').textContent=`${Math.floor((Date.now()-t0)/1000)}초 지남. ${what.startsWith('처음')?'와이파이에서 하는 것이 좋습니다(약 150MB). 다음부터는 바로 읽습니다.':slow?'한 쪽에 몇 분 걸릴 수 있습니다. 이 화면을 켜 둔 채 기다려 주세요.':'한 쪽에 1분 안팎 걸립니다.'}`};
   $('busy').hidden=false;$('pages').hidden=true;if(innerWidth<=760)$('busy').scrollIntoView({block:'center'});$('file').disabled=true;show();const tm=setInterval(show,1000);
   try{
     const R=await import('./omr/reader.js'),{xml,pages:shots,lost,skipped}=await R.readScore(fs,(s,p=pct)=>{what=s;pct=Math.max(pct,Math.min(100,p));show()});
@@ -81,7 +81,7 @@ async function read(fs){ // 사진과 PDF에서 음표를 읽는다
     joinTies(d);setPhotos(shots);odd=oddMeasures(d);newScore();use(d);
     say('음표를 읽었습니다. "올린 사진"과 "원본"을 번갈아 눌러 틀린 음이 없는지 꼭 확인해 주세요.'+(odd.size?`\n${[...odd].slice(0,12).join(', ')}${odd.size>12?` 등 ${odd.size}개`:''}마디는 박자가 맞지 않아 잘못 읽었을 수 있습니다. "원본"에 빨간색으로 표시했습니다.`:'')+(semis?`\n지금은 ${$('from').selectedOptions[0].text} 악보를 ${$('to').selectedOptions[0].text}용으로 바꾸고 있습니다. 올린 악보가 이미 ${$('to').selectedOptions[0].text}용이면 "지금 악보의 악기"도 똑같이 골라 주세요.`:'')+'\n악보함에 저장해 두면 다음에는 다시 읽지 않고 바로 열 수 있습니다.'+(lost>0?`\n주의: 쪽마다 악기 수가 달라 합치는 중에 음 ${lost}개가 빠졌습니다. 한 쪽씩 따로 올려 주세요.`:'')+(skipped?`\n악보를 찾지 못한 ${skipped}쪽은 건너뛰었습니다.`:''));
   }catch(e){console.error(e);say(e.message?.startsWith('!')?e.message.slice(1):'악보를 읽는 중에 문제가 생겼습니다. 새로고침한 뒤 다시 올려 주세요. 계속 안 되면 더 밝고 또렷한 사진으로 해 보세요.')}
-  finally{clearInterval(tm);busy=false;$('busy').hidden=true;$('pages').hidden=false;$('file').disabled=false}
+  finally{clearInterval(tm);busy=false;lock?.release();$('busy').hidden=true;$('pages').hidden=false;$('file').disabled=false}
 }
 let photos=[],pics=[],odd=new Set();
 // 마디 안 길이의 합이 박자표와 다르면 잘못 읽었을 가능성이 크다. 못갖춘마디가 흔한 첫 마디와 끝 마디,

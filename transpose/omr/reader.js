@@ -19,11 +19,13 @@ async function models(report){ // 한 번 받은 모델은 브라우저에 보�
   return got;
 }
 async function start(report){
-  const ctl=new SharedArrayBuffer(16),data=new SharedArrayBuffer(1<<24),c=new MessageChannel(),ms=await models(report);
+  const ms=await models(report),bufs=Object.values(ms).map(x=>x.buffer),up=(k,v)=>{if(k==='boot')report('악보 읽을 준비 중',from+5*v)};
   report('악보 읽을 준비 중',from);
-  ortw=new Worker(at('./ort-worker.js'),{type:'module'});ortw.postMessage({models:ms,ctl,data,port:c.port1},[c.port1,...Object.values(ms).map(x=>x.buffer)]);
   py=new Worker(at('./py-worker.js'),{type:'module'});
-  await ask({start:{ctl,data,port:c.port2}},(k,v)=>{if(k==='boot')report('악보 읽을 준비 중',from+5*v)},[c.port2]);from+=5;
+  if(!self.crossOriginIsolated||typeof SharedArrayBuffer==='undefined'){await ask({start:{models:ms}},up,bufs);from+=5;return} // 앱 안의 브라우저
+  const ctl=new SharedArrayBuffer(16),data=new SharedArrayBuffer(1<<24),c=new MessageChannel();
+  ortw=new Worker(at('./ort-worker.js'),{type:'module'});ortw.postMessage({models:ms,ctl,data,port:c.port1},[c.port1,...bufs]);
+  await ask({start:{ctl,data,port:c.port2}},up,[c.port2]);from+=5;
 }
 const ask=(m,on,tr=[])=>new Promise((ok,no)=>{
   py.onmessage=e=>{const{k,v}=e.data;k==='done'||k==='ready'?ok(v):k==='error'?no(Error(v)):on(k,v)};

@@ -10,7 +10,8 @@ const bridge={Obj:Object,
   },
   tick:m=>say('tick',m),staffs:n=>say('staffs',n),segs:n=>say('segs',n),page:i=>say('page',i)};
 async function start(m){
-  ctl=new Int32Array(m.ctl);data=new Uint8Array(m.data);port=m.port;
+  if(m.models)bridge.call=await(await import('./ort-direct.js')).direct(m.models);
+  else{ctl=new Int32Array(m.ctl);data=new Uint8Array(m.data);port=m.port}
   py=await loadPyodide({indexURL:new URL('./pyodide/',import.meta.url).href,stdout:()=>{},stderr:s=>self.debugLog?.push(s)});
   say('boot',.4);
   await py.loadPackage(['numpy','opencv-python','pillow','typing-extensions'],{messageCallback(){}});
