@@ -38,7 +38,7 @@ async function staff(m){ // homr의 ScoreDecoder.generate를 옮긴 것. 한 번
 onmessage=async e=>{
   const m=e.data;
   try{
-    if(m.blobs){blobs=m.blobs;ort=await direct(bytes);postMessage({ok:{}});return}
+    if(m.blobs){blobs=m.blobs;ort=await direct(bytes);await need(m.first);bytes[m.first]&&ort({op:'load',model:m.first});postMessage({ok:{}});return}
     const o=await(m.kind==='seg'?seg(m):staff(m));postMessage({ok:o},[o.r.buffer]);
   }catch(x){if(held)ort.free(held);held=null;postMessage({err:String(x?.message||x)})}
 };

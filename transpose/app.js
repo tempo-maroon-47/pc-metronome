@@ -71,6 +71,7 @@ async function thumb(f){
   try{const b=await createImageBitmap(f,{imageOrientation:'from-image'}),k=Math.min(1,300/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k)||1;c.height=Math.round(b.height*k)||1;c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();return c}
   catch{const e=document.createElement('span');e.className='doc bad';e.textContent='열 수 없는 사진';return e}
 }
+const reader=f=>window.claude?.use||import('./omr/reader.js?v=3').then(f).catch(()=>{});
 async function add(fs){
   const l=[...fs].sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true})),room=20-tray.length;
   $('te').textContent=l.length>room?'한 번에 20장까지 올릴 수 있습니다.':'';
@@ -79,7 +80,7 @@ async function add(fs){
     const el=await thumb(f);if(el.classList.contains('bad')){$('te').textContent=`"${f.name}"은 열 수 없는 형식입니다. JPG나 PNG로 바꿔서 올려 주세요.`;continue}
     tray.push({f,el});drawTray();
   }
-  $('tl').scrollTop=1e6;
+  $('tl').scrollTop=1e6;if(tray.length)reader(R=>{if(!busy)R.warm()});
 }
 function drawTray(){
   const n=tray.length,go=(i,d)=>{const[x]=tray.splice(i,1);if(d)tray.splice(i+d,0,x);drawTray()};
@@ -98,7 +99,7 @@ async function read(fs){ // 사진과 PDF에서 음표를 읽는다
   const show=()=>{const n=Math.floor(pct);$('bn').textContent=n+'%';$('bar2').style.width=pct+'%';$('meter').setAttribute('aria-valuenow',n);$('bt').textContent=what;$('bs').textContent=`${Math.floor((Date.now()-t0)/1000)}초 지남. ${what.startsWith('처음')?'와이파이에서 하는 것이 좋습니다(약 150MB). 다음부터는 바로 읽습니다.':slow?'한 쪽에 1분 안팎 걸립니다. 이 화면을 켜 둔 채 기다려 주세요.':'한 쪽에 30초 안팎 걸립니다.'}`};
   $('busy').hidden=false;$('pages').hidden=true;sheet(-1);$('big').hidden=$('pg').hidden=true;$('drop').disabled=true;show();const tm=setInterval(show,1000);
   try{
-    const R=await import('./omr/reader.js?v=2'),{xml,pages:shots,lost,skipped}=await R.readScore(fs,(s,p=pct)=>{what=s;pct=Math.max(pct,Math.min(100,p));show()});
+    const R=await import('./omr/reader.js?v=3'),{xml,pages:shots,lost,skipped}=await R.readScore(fs,(s,p=pct)=>{what=s;pct=Math.max(pct,Math.min(100,p));show()});
     const d=parse(xml),n=fs[0].name.replace(/\.[^.]+$/,'');
     file=/^(img|dsc|pxl|kakaotalk|screenshot|스크린샷|캡처|scan|image|photo|\d)/i.test(n)?'악보':n;
     let w=kid(d.documentElement,'work');if(!w){w=d.createElement('work');d.documentElement.prepend(w)}
@@ -326,7 +327,8 @@ $('vp').onclick=()=>show('p');
 $('vo').onclick=()=>show('o');$('vt').onclick=()=>show('t');
 for(const k of['file','cam'])$(k).onchange=e=>{const f=[...e.target.files];e.target.value='';if(f.length)open(f)};
 $('cb').hidden=!TOUCH;if(!TOUCH)$('tadd').style.gridTemplateColumns='1fr';drawTray();
-$('drop').onclick=()=>{if(busy)return;$('te').textContent='';if(TOUCH||tray.length)$('tray').showModal();else $('file').click()};
+$('cam').addEventListener('click',()=>reader(R=>{if(!busy)R.cool()}));
+$('drop').onclick=()=>{if(busy)return;if(!TOUCH)reader(R=>R.warm());$('te').textContent='';if(TOUCH||tray.length)$('tray').showModal();else $('file').click()};
 $('tx').onclick=()=>$('tray').close();
 $('tgo').onclick=async()=>{$('tray').close();say('');try{await read(tray.map(x=>x.f))}catch(e){say(e.message)}};
 $('pp').onclick=()=>page(-1);$('pq').onclick=()=>page(1);$('big').onclick=()=>big(true);$('bigx').onclick=()=>big(false);$('mx').onclick=()=>say('');

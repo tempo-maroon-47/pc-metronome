@@ -1,7 +1,7 @@
 // 사진과 PDF를 그림으로 바꾸고 인식기에 넘긴다.
 const M={seg:'segnet_308-3296ccd40960f90ca6ab9c035cca945675d30a0f.onnx',num:'numbers_v1.onnx',enc:'encoder_pytorch_model_617-b37c78a93962ecd3b4d64c17c1e4e9452e695497.onnx',dec:'decoder_pytorch_model_617-b37c78a93962ecd3b4d64c17c1e4e9452e695497.onnx',pie:'staff_pieces_h1-165e413e0edb2d8d2486e2bface8f345e6641ec9.onnx',rel:'staff_relations_pdmx2-cc40992a36690003f7ed2bebe197016f19242fa6.onnx'};
 const at=f=>new URL(f,import.meta.url).href,MAX=20;
-let py,pool=[],boot,from=0; // from: 준비가 끝났을 때의 진행률
+let py,pool=[],boot,tell,turn=0,from=0; // from: 준비가 끝났을 때의 진행률
 
 async function models(report){ // 한 번 받은 모델은 브라우저에 보관한다
   let store=null;try{store=await caches.open('omr-models-1')}catch{}
@@ -22,14 +22,16 @@ async function models(report){ // 한 번 받은 모델은 브라우저에 보�
 const phone=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform);
 // (일꾼 둘이면 1.6GB, 하나 늘 때마다 0.35GB쯤). 브레이브처럼 기기 정보를 숨기는 브라우저가 있어 너무 적게는 잡지 않는다.
 const crew=()=>phone?(navigator.deviceMemory||4)>=8?3:2:Math.max(3,Math.min(navigator.hardwareConcurrency||4,6));
-async function start(report){
+async function start(){
+  const report=(...a)=>tell?.(...a),mine=turn;
   const ms=await models(report),raw=async n=>new Uint8Array(await ms[n].arrayBuffer()),little={};
   report('악보 읽을 준비 중',from);
   for(const n of[M.num,M.pie,M.rel])little[n]=await raw(n);
-  py=new Worker(at('./py-worker.js?v=2'),{type:'module'});
+  if(mine!==turn)throw Error('stopped'); // 준비하는 사이에 그만두었다
+  py=new Worker(at('./py-worker.js?v=3'),{type:'module'});
   const blobs={[M.seg]:ms[M.seg],[M.enc]:ms[M.enc],[M.dec]:ms[M.dec]},n=self.OMR_CREW||crew();
-  pool=Array.from({length:n},()=>new Worker(at('./pool-worker.js?v=2'),{type:'module'}));
-  const ready=pool.map(w=>job(w,{blobs}));ready.forEach(p=>p.catch(()=>{}));
+  pool=Array.from({length:n},()=>new Worker(at('./pool-worker.js?v=3'),{type:'module'}));
+  const ready=pool.map(w=>job(w,{blobs,first:M.seg}));ready.forEach(p=>p.catch(()=>{}));
   await ask({start:{models:little}},(k,v)=>{if(k==='boot')report('악보 읽을 준비 중',from+5*v)});from+=5;
   await Promise.all(ready);
 }
@@ -68,10 +70,17 @@ async function toPages(files,report){
   }
   return out;
 }
-const stop=()=>{boot=null;py?.terminate();pool.forEach(w=>w.terminate());pool=[]};
+const stop=()=>{turn++;boot=null;py?.terminate();pool.forEach(w=>w.terminate());pool=[]};
+// 악보를 고르는 동안 준비를 미리 해 둔다. 모델을 아직 내려받지 않았으면 데이터를 몰래 쓰지 않도록 하지 않는다
+export async function warm(){
+  if(boot)return;
+  try{const c=await caches.open('omr-models-1');for(const n of Object.values(M))if(!await c.match(at('./models/'+n)))return;
+    if(!boot){const b=boot=start();b.catch(()=>{if(boot===b)stop()})}}catch{}
+}
+export const cool=()=>{if(boot)stop()}; // 카메라가 메모리를 많이 쓰므로 사진을 찍으러 갈 때는 자리를 비운다
 export async function readScore(files,report){
   const pages=await toPages(files,report);
-  try{await(boot??=start(report))}catch(e){stop();throw e}
+  tell=report;try{await(boot??=start())}catch(e){stop();throw e}finally{tell=null}
   // 한 쪽의 시간은 대략 오선 찾기 3, 음표 읽기 7. 한 줄에 음표가 몇 개일지는 미리 알 수 없어 갈수록 천천히 찬다.
   const base=from,n=pages.length;from=0;let res;
   const now=(p,part,s)=>report((n>1?`${p+1}/${n}쪽, `:'')+s,base+(100-base)*(p+part)/n);

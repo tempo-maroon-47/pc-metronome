@@ -11,7 +11,7 @@ async function start(m){
   py.unpackArchive(await(await fetch(new URL('./homr-1.0.0-py3-none-any.whl',import.meta.url))).arrayBuffer(),'wheel');
   say('boot',.7);
   py.registerJsModule('bridge',bridge);py.FS.mkdir('/w');
-  py.FS.writeFile('/home/pyodide/glue.py',await(await fetch(new URL('./glue.py?v=2',import.meta.url))).text());
+  py.FS.writeFile('/home/pyodide/glue.py',await(await fetch(new URL('./glue.py?v=3',import.meta.url))).text());
   py.runPython("import sys; sys.path.insert(0,'/home/pyodide'); import glue");
 }
 const js=v=>{const o=v.toJs({dict_converter:Object.fromEntries,create_proxies:false});v.destroy();return o};

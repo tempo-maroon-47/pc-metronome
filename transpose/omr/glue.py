@@ -151,10 +151,34 @@ def inference(image_org, use_gpu_inference, batch_size, step_size, win_size):
     pick = lambda n: (m == n).astype(np.uint8)
     return pick(4), pick(5), pick(1), pick(2), pick(3)
 
-def _ink(a): # 아무것도 없는 조각은 볼 필요가 없다
-    return int(a.max()) - int(a.min()) > 40
+def _ink(a): # 종이 바탕보다 어두운 점이 거의 없는 조각은 볼 필요가 없다. 사진의 여백 얼룩은 10점 이하, 악보가 걸치면 40점 이상이었다
+    return int((a < np.median(a) - 35).sum()) >= 25
 
 _seg.inference = inference
+
+# homr는 점마다 삼각형을 하나씩 대조해 준비 시간의 절반을 여기서 쓴다. 같은 식을 한꺼번에 계산해 첫 번째로 맞는 것을 고른다.
+from homr.staff_dewarping import DelaunayTriangulation as _Del
+def find_simplex(self, points):
+    points = np.atleast_2d(points)
+    out = np.full(len(points), -1, dtype=np.int32)
+    if self.simplices is None or not len(self.simplices):
+        return out
+    if not hasattr(self, 'edges'):
+        t = self.points[self.simplices]
+        x0, y0, x1, y1, x2, y2 = (t[:, i, j] for i in range(3) for j in range(2))
+        d = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
+        ok = np.abs(d) >= 1e-10
+        self.edges = y1 - y2, x2 - x1, y2 - y0, x0 - x2, x2, y2, np.where(ok, d, 1), ok
+    p, q, r, s, x2, y2, d, ok = self.edges
+    for i, (x, y) in enumerate(points):
+        u, v = x - x2, y - y2
+        a, b = (p * u + q * v) / d, (r * u + s * v) / d
+        hit = ok & (a >= -1e-10) & (b >= -1e-10) & (1 - a - b >= -1e-10)
+        j = int(hit.argmax())
+        if hit[j]:
+            out[i] = j
+    return out
+_Del.find_simplex = find_simplex
 
 _detect = H.detect_staffs_in_image
 def detect(path, config):
