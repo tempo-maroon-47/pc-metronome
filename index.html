@@ -118,7 +118,7 @@ const lim=(v,a,b)=>Math.min(b,Math.max(a,Math.round(v)||a));
 const M=[['라르고',50],['아다지오',70],['안단테',88],['모데라토',112],['알레그로',132],['프레스토',180]];
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 
-let ctx,bus,on=false,next=0,pos=0,bar=0,q=[],cur=null,flip=1,taps=[],gone=null,last=0,saved=0;
+let ctx,bus,on=false,go=false,live=false,shift=0,run=0,seen=0,seenAt=0,next=0,pos=0,bar=0,q=[],cur=null,flip=1,taps=[],gone=null,last=0,saved=0;
 
 const spot=b=>390-(300-b)/280*310; // 빠르기에 맞는 추의 높이
 const fill=e=>e.style.setProperty('--p',(e.value-e.min)/(e.max-e.min)*100+'%');
@@ -134,7 +134,30 @@ function drawBeats(){
 }
 function drawAll(){drawBpm();drawBeats();for(const k of['sub','snd','vol','every','step','goal'])$(k).value=S[k];$('tr').checked=S.tr;fill($('vol'))}
 
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),sec=()=>performance.now()/1000;
+// 추와 박자는 이 시계를 따른다. 소리 장치가 깨어나기 전에는 컴퓨터 시계로 먼저 움직이고, 깨어나면 소리 시계로 이어 간다.
+const T=()=>live?ctx.currentTime+shift:sec();
+async function wake(my){
+  live=false;const c=ctx&&ctx.state!=='closed'?[ctx]:[],from=c.map(x=>x.currentTime),t0=sec();
+  while(on&&run===my){
+    // 늦게 깨어나는 장치는 기다려 주면서, 아예 멈춘 경우를 대비해 1.2초마다 하나씩 셋까지 더 열어 본다
+    if(c.length<3&&sec()-t0>=c.length*1.2)try{c.push(new AudioContext());from.push(0)}catch{}
+    for(const x of c)if(x.state!=='running')x.resume().catch(()=>{});
+    const k=c.findIndex((x,i)=>x.currentTime>from[i]);
+    if(k>=0){
+      ctx=c[k];for(const x of c)if(x!==ctx)x.close().catch(()=>{});
+      bus=ctx.createGain();bus.gain.value=(S.vol/100)**2;bus.connect(ctx.destination);
+      shift=sec()-ctx.currentTime;seen=ctx.currentTime;seenAt=sec();live=true;$('msg').textContent='';return;
+    }
+    if(sec()-t0>4)$('msg').textContent='소리 장치가 응답하지 않아 소리 없이 움직이고 있습니다. 스피커나 이어폰 연결을 확인해 주세요. 연결되면 소리가 저절로 나옵니다.';
+    await wait(15);
+  }
+  for(const x of c)if(x!==ctx){if(!ctx&&!on)ctx=x;else x.close().catch(()=>{})} // 그사이 다시 시작했다면 그쪽 소리는 건드리지 않는다
+}
+
 function hit(t,lv){ // lv 3 강박, 2 보통박, 1 나눈 박
+  if(!live)return;
+  t=Math.max(ctx.currentTime,t-shift);
   const g=ctx.createGain(),o=ctx.createOscillator(),p=[0,.35,.65,1][lv];
   const [f,type,len]={wood:[[0,700,900,1250][lv],'sine',.06],click:[[0,1800,2300,3200][lv],'square',.018],beep:[[0,520,660,990][lv],'triangle',.11]}[S.snd];
   o.type=type;o.frequency.setValueAtTime(f,t);
@@ -143,8 +166,9 @@ function hit(t,lv){ // lv 3 강박, 2 보통박, 1 나눈 박
   o.connect(g).connect(bus);o.start(t);o.stop(t+len+.01);
 }
 function pump(){
-  if(!on)return;
-  const now=ctx.currentTime;
+  if(!on||!go)return;
+  if(live){const c=ctx.currentTime;if(c>seen){seen=c;seenAt=sec()}else if(sec()-seenAt>.7)wake(run)} // 치는 도중 소리 장치가 멈추면 다시 깨운다
+  const now=T();
   if(next<now-.05)next=now+.05;
   while(next<now+.15){
     const n=S.acc.length;
@@ -164,19 +188,20 @@ try{ // 다른 탭을 보고 있어도 박자가 끊기지 않도록 워커에�
   clock.onmessage=pump;clock.onerror=()=>setInterval(pump,30);
 }catch{setInterval(pump,30)}
 
-function frame(){
-  if(!on)return;
-  const now=ctx.currentTime;
+function frame(my){
+  if(!on||my!==run)return;
+  pump();
+  const now=T();
   while(q.length&&q[0].t<=now){cur=q.shift();flip=-flip;for(const b of $('beats').children)b.classList.toggle('on',+b.dataset.i===cur.beat)}
   if(cur&&!calm.matches)$('rod').setAttribute('transform',`rotate(${flip*19*Math.sin(Math.PI*Math.min(1,(now-cur.t)/cur.len))} 200 462)`);
-  requestAnimationFrame(frame);
+  requestAnimationFrame(()=>frame(my));
 }
 async function toggle(){
-  if(on){on=false;bus.gain.value=0;bus.disconnect();$('play').textContent='시작';$('rod').removeAttribute('transform');for(const b of $('beats').children)b.classList.remove('on');store();drawLog();return}
-  try{ctx??=new AudioContext();await ctx.resume()}catch{$('msg').textContent='이 브라우저에서 소리를 켤 수 없습니다.';return}
-  if(on)return;
-  bus=ctx.createGain();bus.gain.value=(S.vol/100)**2;bus.connect(ctx.destination);
-  on=true;pos=bar=0;q=[];cur=null;next=ctx.currentTime+.08;last=saved=performance.now();$('play').textContent='정지';pump();frame();
+  if(on){on=go=false;run++;if(live){bus.gain.value=0;bus.disconnect()}live=false;$('msg').textContent='';$('play').textContent='시작';$('rod').removeAttribute('transform');for(const b of $('beats').children)b.classList.remove('on');store();drawLog();return}
+  on=true;const my=++run;$('play').textContent='정지';
+  await Promise.race([wake(my),wait(250)]); // 보통은 이 안에 소리가 준비되어 첫 박부터 들린다
+  if(my!==run)return;
+  pos=bar=0;q=[];cur=null;next=T()+.08;last=saved=performance.now();go=true;pump();frame(my);
 }
 function tap(){
   const t=performance.now();if(taps.length&&t-taps.at(-1)>2500)taps=[];
@@ -213,7 +238,7 @@ document.addEventListener('click',e=>{
 $('play').onclick=toggle;$('tap').onclick=tap;
 $('slide').oninput=e=>setBpm(e.target.value);
 for(const k of['slide','vol'])$(k).addEventListener('pointerup',e=>e.target.blur());
-$('vol').oninput=e=>{S.vol=+e.target.value;fill(e.target);if(on)bus.gain.value=(S.vol/100)**2;store()};
+$('vol').oninput=e=>{S.vol=+e.target.value;fill(e.target);if(live)bus.gain.value=(S.vol/100)**2;store()};
 $('num').onchange=e=>{const n=+e.target.value;S.acc=Array.from({length:n},(_,i)=>S.acc[i]??1);pos=0;store();drawBeats();e.target.blur()};
 $('sub').onchange=e=>{pos=Math.floor(pos/S.sub)*+e.target.value;S.sub=+e.target.value;store();e.target.blur()};
 $('snd').onchange=e=>{S.snd=e.target.value;store();e.target.blur()};
