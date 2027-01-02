@@ -62,12 +62,12 @@ main{display:grid;grid-template-columns:372px minmax(0,1fr);height:100svh;positi
 #away,#tray{border:1px solid var(--gold);border-radius:3px;background:var(--panel);color:var(--ink);width:min(420px,calc(100vw - 28px));padding:22px 20px}#away[open],#tray[open]{display:grid;gap:12px}#away::backdrop,#tray::backdrop{background:#000a}#ago,#tgo{background:linear-gradient(#ecd3a3,#c9a566);color:#1d120c;font-size:19px;min-height:56px;text-decoration:none}#ago:hover{color:#1d120c}#ax,#tx{border:0;color:var(--soft)}
 #tray{max-height:calc(100svh - 28px);overflow-y:auto}#tray p{font-size:15px;color:var(--soft)}#tray .btn{min-height:54px;padding-inline:4px;white-space:nowrap;border-color:var(--gold);color:var(--gold)}#te:empty,#tl:empty{display:none}#te{color:var(--gold)!important}#cam,#file{position:absolute;opacity:0;width:1px;height:1px}#cam:focus-visible+label{outline:2px solid var(--gold);outline-offset:3px}
 #tl{list-style:none;margin:0;padding:2px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;max-height:44svh;overflow-y:auto}#tl li{background:var(--bg);border:1px solid var(--line);border-radius:3px;text-align:center;font-size:13px}#tl canvas,#tl .doc{display:grid;place-items:center;width:100%;height:96px;object-fit:contain;background:#0f0a09;color:var(--soft);overflow:hidden;overflow-wrap:anywhere;padding:4px}#tl b{display:block;font-weight:400;padding-top:3px}#tl div{display:grid;grid-template-columns:repeat(3,1fr)}#tl button{border:0;min-height:38px;padding:0;color:var(--soft);font-size:16px}#tgo:disabled{opacity:.45}
-#bigx{display:none}.big #bigx{display:block;position:absolute;inset:auto 12px 12px auto;width:auto;background:#171110ee;font-size:14px;min-height:40px}
+.kb{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:10px}#tbl{grid-template-columns:auto 1fr;align-items:center;gap:4px 12px}#tbl[hidden]{display:none}#tbl small{color:var(--soft);grid-column:1/-1}#few{position:absolute;inset:auto 8px 8px;margin:auto;width:max-content;max-width:calc(100% - 16px);padding:6px 12px;background:#171110ee;border:1px solid var(--line);border-radius:3px;font-size:13px;z-index:1}#few[hidden]{display:none}#bigx{display:none}.big #bigx{display:block;position:absolute;inset:auto 12px 12px auto;width:auto;background:#171110ee;font-size:14px;min-height:40px}
 .big #desk{position:fixed;inset:0;z-index:9;padding:0;display:block}.big #res,.big #bar{display:none}.big #view{height:100%}.big #pages img{max-height:none;width:min(100%,1100px)}
 #note{position:absolute;inset:auto 0 0;margin:auto;max-width:640px;max-height:100%;overflow-y:auto;z-index:2}#msg{padding-inline-end:70px}#note button{position:absolute;inset:4px 6px auto auto;width:auto;border:0;color:var(--gold)}#msg:empty+button{display:none}
 @media(min-width:601px) and (max-width:1000px){main{grid-template-columns:320px minmax(0,1fr)}#panel{padding-inline:16px}#tabs{margin-inline:-16px}#low>div{width:320px;padding-inline:16px}}
 @media(min-width:601px) and (max-height:760px){#head p,#sub,#sig,#res #r3,#print small,#drop small{display:none}#head{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px}h1{font-size:23px}#drop{padding:8px}#drop b{font-size:19px}#drop span{display:none}.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.four button{padding:0;font-size:13px}#act{grid-template-columns:minmax(0,1fr) 112px}#print{min-height:48px;padding-block:4px}#pdf{padding:0}#print svg{width:26px;height:26px}#res{grid-template-columns:1fr}#res>div{display:flex;flex-wrap:wrap;gap:0 16px;align-items:baseline}#r2{font-size:24px}}
-@media(min-width:601px) and (max-height:430px){#panel{gap:5px;padding-top:8px}button,select,.btn{min-height:36px;padding-block:3px}label.f{gap:1px;font-size:12px}#how{gap:5px}#tabs button{min-height:38px}#low{bottom:39px}#print{min-height:42px}#foot{font-size:10px;line-height:1.25}#key{margin:0}.kf{grid-template-columns:auto 1fr!important;align-items:center;gap:8px!important}}
+@media(min-width:601px) and (max-height:430px){#panel{gap:5px;padding-top:8px}button,select,.btn{min-height:36px;padding-block:3px}label.f{gap:1px;font-size:12px}#how{gap:5px}#tabs button{min-height:38px}#low{bottom:39px}#print{min-height:42px}#foot{font-size:10px;line-height:1.25}#key{margin:0}.kb{grid-template-columns:minmax(0,1fr) 122px;gap:8px}.kb select{padding-inline:6px}#name{visibility:hidden}#pg{margin-left:0!important}.kf{grid-template-columns:auto 1fr!important;align-items:center;gap:8px!important}}
 @media(max-width:600px){
 main{display:flex;flex-direction:column;gap:clamp(6px,1.1svh,12px);padding:10px 14px 0;background:radial-gradient(ellipse 420px 420px at 50% 32%,#6b3a2b,#38190f 60%,var(--bg))}
 #panel,#desk{display:contents}#head{order:1;grid-template-columns:minmax(0,1fr) minmax(0,156px);align-items:center;gap:0 10px}h1{font-size:23px}#head p{font-size:12.5px;line-height:1.35}
@@ -76,7 +76,7 @@ main{display:flex;flex-direction:column;gap:clamp(6px,1.1svh,12px);padding:10px 
 #bar{order:3;margin:0}#bar div{width:100%;gap:0;border-bottom:1px solid #8a5a47}#bar button{flex:1;min-height:36px;padding:2px 0;margin-bottom:-1px}
 #view{order:4;flex:1}#pages img{width:100%;max-height:none}
 #how{order:5}.two{gap:8px}label.f{font-size:12.5px;gap:1px}#how select{min-height:40px;padding:4px 8px}.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.four button{padding:0;font-size:13px;min-height:38px;white-space:nowrap}.kf{grid-template-columns:auto 1fr;align-items:center;gap:10px!important}
-#act{order:6;margin:0;grid-template-columns:minmax(0,1fr) 104px}#print{min-height:56px;padding-block:4px}#pdf{padding:0}#bar button{font-size:15px}.solo #act{grid-template-columns:1fr}
+.kb{grid-template-columns:minmax(0,1fr) 124px;gap:8px}.kb .kf{gap:6px!important;white-space:nowrap}#act{order:6;margin:0;grid-template-columns:minmax(0,1fr) 104px}#print{min-height:56px;padding-block:4px}#pdf{padding:0}#bar button{font-size:15px}.solo #act{grid-template-columns:1fr}
 #foot{order:7;font-size:10.5px;line-height:1.3;text-align:center}#tabs{order:8;margin-inline:-14px}#low{order:9}#low>div{width:100%;padding:16px 14px 20px}
 .big #desk{display:block}.big #view{background:#1c0e0c;display:grid}
 }
@@ -85,7 +85,7 @@ main{display:flex;flex-direction:column;gap:clamp(6px,1.1svh,12px);padding:10px 
 @media(min-width:601px){#pg{inset:auto 0 100%;margin-bottom:4px}#pg button{min-height:38px}.big #pages{inset:0 0 58px}.big #pg{inset:auto 0 8px;margin-bottom:0}.big #pages img.scr{width:100%;max-width:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @page{size:A4 portrait;margin:0}
-@media print{html,body{height:auto}body{background:#fff;overflow:visible}#panel,#res,#bar,#wait,#busy,#low,#pg,#bigx,#note,#away,#tray{display:none!important}main,#desk,#view,#pages{display:block!important;position:static!important;height:auto!important;min-height:0;overflow:visible!important;padding:0!important;background:none!important}
+@media print{html,body{height:auto}body{background:#fff;overflow:visible}#panel,#res,#bar,#wait,#busy,#low,#pg,#bigx,#note,#few,#away,#tray{display:none!important}main,#desk,#view,#pages{display:block!important;position:static!important;height:auto!important;min-height:0;overflow:visible!important;padding:0!important;background:none!important}
 #pages img.scr{display:none!important}#pages img:not(.scr){display:block!important;width:210mm!important;height:296mm!important;max-width:none!important;max-height:none!important;margin:0;box-shadow:none;break-inside:avoid}#pages img:not(.scr):has(+img:not(.scr)){break-after:page}}
 </style>
 </head>
@@ -97,7 +97,7 @@ main{display:flex;flex-direction:column;gap:clamp(6px,1.1svh,12px);padding:10px 
 <div id="how">
 <label class="f" id="partbox" hidden>파트<select id="part"></select></label>
 <div class="two"><label class="f">지금 악보의 악기<select id="from"></select></label><label class="f">연주할 악기<select id="to"></select></label></div>
-<label class="f kf">바꿀 조<select id="key"></select></label>
+<div class="kb"><label class="f kf">바꿀 조<select id="key"></select></label><label class="f kf">한 줄에<select id="bars"></select></label></div>
 <div class="four"><button id="dn">반음 내림</button><button id="up">반음 올림</button><button id="od">옥타브 내림</button><button id="ou">옥타브 올림</button></div></div>
 <div id="act"><button id="print" disabled><svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M9 13V4h16v9M9 25H4V13h26v12h-5"/><path d="M9 20h16v10H9zM12 24h10M12 27h7"/></svg><span>인쇄하기</span><small>A4 용지에 바로 나옵니다</small></button><small id="phow" hidden>인쇄하려면 PDF로 저장한 뒤 그 파일을 열어 Ctrl+P를 누르세요.</small><button id="pdf" disabled>PDF로 저장</button></div>
 <div id="foot">Uses <a href="https://github.com/liebharc/homr">homr (https://github.com/liebharc/homr)</a>, licensed under AGPL-3.0.</div>
@@ -107,7 +107,7 @@ main{display:flex;flex-direction:column;gap:clamp(6px,1.1svh,12px);padding:10px 
 <g class="o" stroke-width="16"><line x1="0" x2="2650" y1="1100" y2="1100"/><line x1="0" x2="2650" y1="1350" y2="1350"/><line x1="0" x2="2650" y1="1600" y2="1600"/><line x1="0" x2="2650" y1="1850" y2="1850"/><line x1="0" x2="2650" y1="2100" y2="2100"/><use href="#gc" x="100" y="1850"/><g id="so"></g></g>
 <g class="n" stroke-width="26"><line x1="2880" x2="3480" y1="1600" y2="1600"/><polyline points="3340,1460 3490,1600 3340,1740"/></g>
 <g class="n" stroke-width="16"><line x1="3750" x2="6400" y1="1100" y2="1100"/><line x1="3750" x2="6400" y1="1350" y2="1350"/><line x1="3750" x2="6400" y1="1600" y2="1600"/><line x1="3750" x2="6400" y1="1850" y2="1850"/><line x1="3750" x2="6400" y1="2100" y2="2100"/><use href="#gc" x="3850" y="1850"/><g id="sn"></g></g></svg></div><div id="bar"><span id="name"></span><div><button id="vp" aria-pressed="false" hidden>올린 사진</button><button id="vo" aria-pressed="false">원본</button><button id="vt" aria-pressed="true">조옮김</button><button id="big">크게 보기</button></div></div>
-<div id="view"><p id="wait">악보 그리는 도구를 불러오고 있습니다. 처음 한 번은 8MB 정도를 받아서 조금 걸립니다.</p><div id="busy" hidden><b id="bn">0%</b><div id="meter" role="progressbar" aria-label="악보 읽기" aria-valuemin="0" aria-valuemax="100"><i id="bar2"></i></div><p id="bt"></p><p id="bs"></p></div><div id="pages"></div><button id="bigx">닫기</button><div id="pg" hidden><button id="pp" aria-label="앞쪽">‹</button><output id="pn"></output><button id="pq" aria-label="다음 쪽">›</button></div><div id="note"><p id="msg" role="alert"></p><button id="mx">닫기</button></div></div></div>
+<div id="view"><p id="wait">악보 그리는 도구를 불러오고 있습니다. 처음 한 번은 8MB 정도를 받아서 조금 걸립니다.</p><div id="busy" hidden><b id="bn">0%</b><div id="meter" role="progressbar" aria-label="악보 읽기" aria-valuemin="0" aria-valuemax="100"><i id="bar2"></i></div><p id="bt"></p><p id="bs"></p></div><div id="pages"></div><button id="bigx">닫기</button><div id="pg" hidden><button id="pp" aria-label="앞쪽">‹</button><output id="pn"></output><button id="pq" aria-label="다음 쪽">›</button></div><p id="few" role="status" hidden></p><div id="note"><p id="msg" role="alert"></p><button id="mx">닫기</button></div></div></div>
 <div id="low"><div><button id="shut">닫기</button>
 <section id="lib"><h2>내 악보함</h2>
 <label class="f">곡 이름<span class="keep"><input id="title" type="text" maxlength="80" autocomplete="off"><button id="keep">저장</button></span></label>
@@ -127,11 +127,11 @@ main{display:flex;flex-direction:column;gap:clamp(6px,1.1svh,12px);padding:10px 
 <p id="ts"></p>
 <div class="two" id="tadd"><span id="cb"><input type="file" id="cam" accept="image/*" capture="environment"><label for="cam" class="btn" id="cl">사진 찍기</label></span><span><input type="file" id="file" multiple accept="image/*,.pdf,.musicxml,.mxl,.xml"><label for="file" class="btn" id="fl">사진·파일 고르기</label></span></div>
 <ol id="tl"></ol><p id="te" role="status"></p>
-<button id="tgo" hidden></button><button id="tx">닫기</button></dialog>
+<label class="f" id="tbl" hidden>한 줄에 마디 수<select id="tbars"></select><small>읽은 뒤에도 언제든 바꿀 수 있습니다.</small></label><button id="tgo" hidden></button><button id="tx">닫기</button></dialog>
 <dialog id="away" aria-labelledby="ah"><h2 id="ah"></h2><p id="ap"></p><a id="ago" class="btn"></a><button id="acp"></button><small id="as"></small><button id="ax">닫기</button></dialog>
 <script src="transpose.js"></script>
-<script src="app.js?v=4"></script>
-<script src="lib.js"></script>
+<script src="app.js?v=5"></script>
+<script src="lib.js?v=2"></script>
 <script async src="vendor/verovio.js" onload="engineLoaded()" onerror="engineFailed()"></script>
 </body>
 </html>

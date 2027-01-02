@@ -30,7 +30,7 @@ $('keep').onclick=async()=>{
     const n=$('title').value.trim()||file;if(n!==file)rename(n);
     const old=cur&&await get(cur),id=old?cur:crypto.randomUUID();
     const r={id,name:n,at:Date.now(),key:keyName(target,base.mode),xml:new XMLSerializer().serializeToString(full),odd:[...odd],
-      set:{from:$('from').value,to:$('to').value,semis,target,part:$('part').value,size:$('size').value},pics:old?old.pics:await Promise.all(pics.map(small))};
+      set:{from:$('from').value,to:$('to').value,semis,target,part:$('part').value,size:$('size').value,bars:$('bars').value},pics:old?old.pics:await Promise.all(pics.map(small))};
     await put(r);cur=id;navigator.storage?.persist?.().catch(()=>{});
     await list();note(old?'바뀐 내용으로 다시 저장했습니다.':'이 기기에 저장했습니다.');
   }catch(e){console.error(e);note(why(e))}
@@ -42,6 +42,7 @@ async function load(id){
     const r=await get(id);if(!r){await list();return note('이미 지운 악보입니다.')}
     const d=parse(r.xml),s=r.set||{};file=r.name;say('');setPhotos(r.pics||[]);odd=new Set(r.odd||[]);cur=id;
     for(const k of['from','to','size'])if([...$(k).options].some(o=>o.value===s[k]))$(k).value=s[k];
+    setBars(s.bars);
     show('t');use(d);
     if(s.part&&[...$('part').options].some(o=>o.value===s.part)){$('part').value=s.part;pick(s.part)}
     semis=+s.semis||0;target=Number.isInteger(s.target)?s.target:null;refresh();
